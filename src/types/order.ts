@@ -240,6 +240,7 @@ export function normalizeAdminOrderListItem(raw: unknown): AdminOrderListItem | 
     paidAt: toNullableString(row.paidAt),
     paymentConfirmedAt: toNullableString(row.paymentConfirmedAt),
     createdAt: toString(row.createdAt),
+    deliveryEmailStatus: toNullableString(row.deliveryEmailStatus),
   }
 }
 
