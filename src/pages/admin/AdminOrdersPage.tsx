@@ -69,6 +69,45 @@ export function AdminOrdersPage() {
     onError: (err) => toast(getErrorMessage(err, 'Sipariş silinemedi'), 'error'),
   })
 
+  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [bulkRunning, setBulkRunning] = useState(false)
+  const pageRows = pageSlice(items, page)
+  const pageAllSelected = pageRows.length > 0 && pageRows.every((r) => selected.has(r.id))
+  const toggleOne = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const togglePage = () =>
+    setSelected((s) => {
+      const next = new Set(s)
+      if (pageAllSelected) pageRows.forEach((r) => next.delete(r.id))
+      else pageRows.forEach((r) => next.add(r.id))
+      return next
+    })
+  const selectedRows = items.filter((r) => selected.has(r.id))
+  const runBulkDelete = async () => {
+    setBulkRunning(true)
+    let ok = 0
+    let failed = 0
+    for (const row of selectedRows) {
+      try {
+        await adminOrdersService.archive(row.id)
+        ok += 1
+      } catch {
+        failed += 1
+      }
+    }
+    setBulkRunning(false)
+    setBulkOpen(false)
+    setSelected(new Set())
+    toast(failed ? `${ok} sipariş silindi, ${failed} sipariş silinemedi` : `${ok} sipariş silindi`, failed ? 'error' : 'success')
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
+  }
+
   return (
     <div className="w-full min-w-0 space-y-6">
       <PageHeader
@@ -149,12 +188,34 @@ export function AdminOrdersPage() {
         <EmptyState title="Sipariş bulunamadı" description="Filtreleri değiştirin veya henüz sipariş yok." />
       ) : null}
 
+      {selected.size > 0 ? (
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+          <span className="text-sm font-semibold text-red-900">{selected.size} sipariş seçildi</span>
+          <Button size="sm" variant="danger" onClick={() => setBulkOpen(true)}>
+            <Trash2 className="mr-1.5 h-4 w-4" />
+            Seçilenleri sil
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+            Seçimi kaldır
+          </Button>
+        </div>
+      ) : null}
+
       {!isLoading && !isError && items.length > 0 ? (
         <Card>
           <CardBody className="overflow-x-auto p-0">
             <Table>
               <THead>
                 <TR>
+                  <TH className="w-10">
+                    <input
+                      type="checkbox"
+                      checked={pageAllSelected}
+                      onChange={togglePage}
+                      aria-label="Bu sayfadaki tüm siparişleri seç"
+                      className="h-4 w-4"
+                    />
+                  </TH>
                   <TH>Sipariş no</TH>
                   <TH>Müşteri</TH>
                   <TH>Ürün</TH>
@@ -167,11 +228,20 @@ export function AdminOrdersPage() {
                 </TR>
               </THead>
               <TBody>
-                {pageSlice(items, page).map((row) => {
+                {pageRows.map((row) => {
                   const orderMeta = orderStatusMeta(row.status)
                   const payKind = resolvePaymentBadgeKind(row)
                   return (
-                    <TR key={row.id}>
+                    <TR key={row.id} className={selected.has(row.id) ? 'bg-red-50/60' : undefined}>
+                      <TD>
+                        <input
+                          type="checkbox"
+                          checked={selected.has(row.id)}
+                          onChange={() => toggleOne(row.id)}
+                          aria-label={`${row.orderNo} siparişini seç`}
+                          className="h-4 w-4"
+                        />
+                      </TD>
                       <TD className="font-mono text-xs">{row.orderNo}</TD>
                       <TD>
                         <div className="min-w-[140px]">
@@ -222,6 +292,30 @@ export function AdminOrdersPage() {
           </CardBody>
         </Card>
       ) : null}
+      <ConfirmDialog
+        open={bulkOpen}
+        title={`${selectedRows.length} sipariş silinsin mi?`}
+        description={
+          <>
+            <span className="block max-h-40 overflow-y-auto rounded-md bg-slate-50 px-3 py-2 text-xs">
+              {selectedRows.map((r) => (
+                <span key={r.id} className="block">
+                  {r.orderNo} · {r.customerName || r.customerEmail} · {formatMoney(r.total, r.currency)}
+                </span>
+              ))}
+            </span>
+            <span className="mt-2 block">
+              Seçilen siparişler listeden, ana ekrandan ve ciro hesaplarından kaldırılacak. Kayıtlar veritabanında arşivlenmiş
+              olarak kalır.
+            </span>
+          </>
+        }
+        confirmLabel={bulkRunning ? 'Siliniyor…' : 'Hepsini sil'}
+        tone="danger"
+        loading={bulkRunning}
+        onConfirm={() => void runBulkDelete()}
+        onCancel={() => setBulkOpen(false)}
+      />
       <ConfirmDialog
         open={deleteTarget !== null}
         title="Sipariş silinsin mi?"

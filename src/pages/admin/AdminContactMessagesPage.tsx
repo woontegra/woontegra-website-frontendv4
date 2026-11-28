@@ -75,6 +75,38 @@ export function AdminContactMessagesPage() {
     return all
   }, [all, filter])
 
+  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [bulkRunning, setBulkRunning] = useState(false)
+  const toggleSelect = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const pageRows = pageSlice(rows, page)
+  const pageAllSelected = pageRows.length > 0 && pageRows.every((m) => selected.has(m.id))
+  const runBulkDelete = async () => {
+    setBulkRunning(true)
+    let ok = 0
+    let failed = 0
+    for (const id of selected) {
+      try {
+        await adminContactMessagesService.remove(id)
+        ok += 1
+      } catch {
+        failed += 1
+      }
+    }
+    setBulkRunning(false)
+    setBulkOpen(false)
+    setSelected(new Set())
+    setOpenId(null)
+    toast(failed ? `${ok} mesaj silindi, ${failed} mesaj silinemedi` : `${ok} mesaj silindi`, failed ? 'error' : 'success')
+    await refresh()
+  }
+
   const toggle = (m: ContactMessage) => {
     const next = openId === m.id ? null : m.id
     setOpenId(next)
@@ -102,17 +134,57 @@ export function AdminContactMessagesPage() {
         ))}
       </div>
 
+      {pageRows.length ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              className="h-4 w-4"
+              checked={pageAllSelected}
+              onChange={() =>
+                setSelected((s) => {
+                  const next = new Set(s)
+                  if (pageAllSelected) pageRows.forEach((m) => next.delete(m.id))
+                  else pageRows.forEach((m) => next.add(m.id))
+                  return next
+                })
+              }
+            />
+            Bu sayfadakilerin hepsini seç
+          </label>
+          {selected.size > 0 ? (
+            <>
+              <Button size="sm" variant="danger" onClick={() => setBulkOpen(true)}>
+                <Trash2 className="mr-1.5 h-4 w-4" />
+                Seçilen {selected.size} mesajı sil
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+                Seçimi kaldır
+              </Button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
       {query.isLoading ? <LoadingState label="Mesajlar yükleniyor…" /> : null}
       {query.isError ? <EmptyState title="Mesajlar yüklenemedi" description={getErrorMessage(query.error)} /> : null}
       {query.data && rows.length === 0 ? <EmptyState title="Mesaj yok" description="Bu filtrede gösterilecek mesaj yok." /> : null}
 
       <div className="space-y-2">
-        {pageSlice(rows, page).map((m) => {
+        {pageRows.map((m) => {
           const open = openId === m.id
           const wa = m.phone ? whatsappHref(m.phone) : null
           return (
             <Card key={m.id} className={!m.read ? 'border-amber-200 bg-amber-50/40' : undefined}>
-              <CardBody className="p-0">
+              <CardBody className="flex items-start p-0">
+                <input
+                  type="checkbox"
+                  className="ml-4 mt-4 h-4 w-4 shrink-0"
+                  checked={selected.has(m.id)}
+                  onChange={() => toggleSelect(m.id)}
+                  aria-label={`${m.name || 'Mesaj'} seç`}
+                />
+                <div className="min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => toggle(m)}
@@ -176,6 +248,7 @@ export function AdminContactMessagesPage() {
                     </div>
                   </div>
                 ) : null}
+                </div>
               </CardBody>
             </Card>
           )
@@ -184,6 +257,16 @@ export function AdminContactMessagesPage() {
 
       {rows.length ? <Pagination page={page} total={rows.length} onPageChange={setPage} /> : null}
 
+      <ConfirmDialog
+        open={bulkOpen}
+        title={`${selected.size} mesaj silinsin mi?`}
+        description="Seçilen mesajlar kalıcı olarak silinecek. Bu işlem geri alınamaz."
+        confirmLabel={bulkRunning ? 'Siliniyor…' : 'Hepsini sil'}
+        tone="danger"
+        loading={bulkRunning}
+        onConfirm={() => void runBulkDelete()}
+        onCancel={() => setBulkOpen(false)}
+      />
       <ConfirmDialog
         open={deleteTarget !== null}
         title="Mesaj silinsin mi?"
