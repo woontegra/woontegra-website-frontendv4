@@ -22,6 +22,7 @@ import {
   formatBhDateTime,
   formatBhKurus,
   formatBhPaidAmount,
+  bhWebsiteCouponNote,
   shortOrderRef,
 } from '@/utils/bhAdminUi'
 
@@ -153,7 +154,18 @@ export function AdminBhOrdersPage() {
                             ? ` (${formatBhKurus(o.discountAmountKurus)})`
                             : ''}
                         </TD>
-                        <TD>{formatBhPaidAmount(o)}</TD>
+                        <TD>
+                          {o.website && o.website.paidKurus !== (o.finalPriceKurus ?? o.amount) ? (
+                            <>
+                              <div className="font-semibold">{formatBhKurus(o.website.paidKurus)}</div>
+                              <div className="text-[11px] text-slate-500">
+                                {bhWebsiteCouponNote(o.website) ?? 'Sitede ödenen tutar'}
+                              </div>
+                            </>
+                          ) : (
+                            formatBhPaidAmount(o)
+                          )}
+                        </TD>
                         <TD className="max-w-[10rem] truncate" title={o.campaignNameSnapshot || ''}>
                           {o.campaignNameSnapshot || '—'}
                         </TD>

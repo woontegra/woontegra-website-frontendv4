@@ -111,7 +111,18 @@ export type BhBillingSnapshot = {
   taxNumber?: string | null
 }
 
+/** Sitedeki gerçek ödeme (kuponlu satışlarda BH kaydı indirimsiz tutarı gösterir). */
+export type BhWebsitePayment = {
+  orderNo: string
+  status: string
+  paidKurus: number
+  subtotalKurus: number
+  couponCode: string | null
+  couponDiscountKurus: number | null
+}
+
 export type BhOrderListItem = {
+  website?: BhWebsitePayment | null
   merchantOid: string
   email: string
   name?: string | null
@@ -179,6 +190,7 @@ export type BhBankTransferItem = BhOrderListItem & {
 }
 
 export type BhLegalArchiveItem = {
+  website?: BhWebsitePayment | null
   id: number
   packageNo?: string | null
   orderNo?: string | null

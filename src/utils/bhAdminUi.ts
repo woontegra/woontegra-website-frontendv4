@@ -105,11 +105,21 @@ export function bhLegalStatusMeta(status: string | null | undefined): BhStatusMe
     case 'CANCELLED':
       return { label: 'İptal', tone: 'default' }
     case 'FAILED':
-    case 'FAILED_ARCHIVE':
       return { label: 'Başarısız', tone: 'danger' }
+    case 'FAILED_ARCHIVE':
+      return { label: 'Arşiv dosyası oluşmadı', tone: 'warning' }
     default:
       return { label: status || '—', tone: 'default' }
   }
+}
+
+/** Kuponlu satışta sitede gerçekten ödenen tutarın açıklaması (ör. "BILIRKISI kuponu: −5.000 ₺"). */
+export function bhWebsiteCouponNote(website: {
+  couponCode: string | null
+  couponDiscountKurus: number | null
+} | null | undefined): string | null {
+  if (!website?.couponCode || !website.couponDiscountKurus) return null
+  return `${website.couponCode} kuponu: −${formatBhKurus(website.couponDiscountKurus)}`
 }
 
 export function bhFulfillmentLabel(status: string | null | undefined): string {

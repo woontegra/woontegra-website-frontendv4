@@ -59,6 +59,11 @@ export const adminOrdersService = {
     )
   },
 
+  /** Siparişi listeden ve istatistiklerden kaldırır (kayıt arşivde kalır). */
+  async archive(id: string): Promise<void> {
+    await adminApi.delete(`/admin/orders/${encodeURIComponent(id)}`)
+  },
+
   async retryDelivery(id: string): Promise<void> {
     await adminApi.post(`/admin/orders/${encodeURIComponent(id)}/retry-delivery`)
   },

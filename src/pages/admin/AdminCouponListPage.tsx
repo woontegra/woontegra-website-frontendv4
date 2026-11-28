@@ -29,7 +29,7 @@ export function AdminCouponListPage() {
   const archiveMutation = useMutation({
     mutationFn: (id: string) => adminCouponsService.archive(id),
     onSuccess: async () => {
-      toast('Kupon arşivlendi', 'success')
+      toast('Kupon silindi', 'success')
       await queryClient.invalidateQueries({ queryKey: ['admin', 'coupons'] })
     },
     onError: (err) => toast(getErrorMessage(err), 'error'),
@@ -51,7 +51,7 @@ export function AdminCouponListPage() {
       />
       <label className="flex items-center gap-2 text-sm text-slate-700">
         <input type="checkbox" checked={includeArchived} onChange={(e) => setIncludeArchived(e.target.checked)} />
-        Arşivlenenleri göster
+        Silinenleri göster
       </label>
       {query.isLoading ? <LoadingState label="Kuponlar yükleniyor…" /> : null}
       {query.isError ? <EmptyState title="Kuponlar yüklenemedi" description={getErrorMessage(query.error)} /> : null}
@@ -94,10 +94,13 @@ export function AdminCouponListPage() {
                         {!row.archivedAt ? (
                           <button
                             type="button"
-                            className="text-sm text-slate-500 hover:underline"
-                            onClick={() => archiveMutation.mutate(row.id)}
+                            className="text-sm text-red-600 hover:underline"
+                            onClick={() => {
+                              if (window.confirm(`${row.name || row.code} kuponu silinsin mi? Müşteriler bu kodu artık kullanamaz.`))
+                                archiveMutation.mutate(row.id)
+                            }}
                           >
-                            Arşivle
+                            Sil
                           </button>
                         ) : null}
                       </div>

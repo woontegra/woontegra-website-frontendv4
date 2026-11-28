@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { Eye, RefreshCw } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Eye, RefreshCw, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { LoadingState } from '@/components/ui/LoadingState'
@@ -12,6 +13,8 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table'
 import { adminOrdersService, type AdminOrderListParams } from '@/services/adminOrdersService'
 import { getErrorMessage } from '@/api/client'
+import { useToastStore } from '@/store/toastStore'
+import type { AdminOrderListItem } from '@/types/order'
 import { formatMoney } from '@/utils/formatMoney'
 import {
   formatDateTime,
@@ -51,6 +54,18 @@ export function AdminOrdersPage() {
   })
 
   const items = data ?? []
+  const toast = useToastStore((s) => s.show)
+  const queryClient = useQueryClient()
+  const [deleteTarget, setDeleteTarget] = useState<AdminOrderListItem | null>(null)
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => adminOrdersService.archive(id),
+    onSuccess: async () => {
+      toast('Sipariş silindi', 'success')
+      setDeleteTarget(null)
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
+    },
+    onError: (err) => toast(getErrorMessage(err, 'Sipariş silinemedi'), 'error'),
+  })
 
   return (
     <div className="w-full min-w-0 space-y-6">
@@ -177,12 +192,24 @@ export function AdminOrdersPage() {
                       </TD>
                       <TD className="whitespace-nowrap text-xs text-slate-500">{formatDateTime(row.createdAt)}</TD>
                       <TD className="text-right">
-                        <Link to={`/admin/orders/${row.id}`}>
-                          <Button variant="ghost" size="sm">
-                            <Eye className="h-4 w-4" />
-                            Detay
+                        <div className="flex justify-end gap-1">
+                          <Link to={`/admin/orders/${row.id}`}>
+                            <Button variant="ghost" size="sm">
+                              <Eye className="h-4 w-4" />
+                              Detay
+                            </Button>
+                          </Link>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-600"
+                            onClick={() => setDeleteTarget(row)}
+                            aria-label={`${row.orderNo} siparişini sil`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            Sil
                           </Button>
-                        </Link>
+                        </div>
                       </TD>
                     </TR>
                   )
@@ -192,6 +219,22 @@ export function AdminOrdersPage() {
           </CardBody>
         </Card>
       ) : null}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Sipariş silinsin mi?"
+        description={
+          <>
+            <strong>{deleteTarget?.orderNo}</strong> ({deleteTarget?.customerName || deleteTarget?.customerEmail}){' '}
+            siparişler listesinden, ana ekrandan ve ciro hesaplarından kaldırılacak. Yasal saklama gereği kayıt
+            veritabanında arşivlenmiş olarak kalır. Gerçek bir müşterinin siparişini silmeyin.
+          </>
+        }
+        confirmLabel="Sil"
+        tone="danger"
+        loading={deleteMutation.isPending}
+        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   )
 }

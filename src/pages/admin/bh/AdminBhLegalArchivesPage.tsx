@@ -17,6 +17,7 @@ import {
 import {
   bhDocumentTypeLabel,
   bhLegalStatusMeta,
+  bhWebsiteCouponNote,
   formatBhDateTime,
   formatBhKurus,
   shortOrderRef,
@@ -222,9 +223,24 @@ export function AdminBhLegalArchivesPage() {
                           {r.productName || '—'}
                           {r.planName ? ` / ${r.planName}` : ''}
                         </TD>
-                        <TD>{formatBhKurus(r.amount)}</TD>
                         <TD>
-                          <Badge tone={st.tone}>{st.label}</Badge>
+                          {r.website && r.website.paidKurus !== r.amount ? (
+                            <>
+                              <div className="font-semibold">{formatBhKurus(r.website.paidKurus)}</div>
+                              <div className="text-[11px] text-slate-500">
+                                Belgede {formatBhKurus(r.amount)} yazıyor
+                                {bhWebsiteCouponNote(r.website) ? ` · ${bhWebsiteCouponNote(r.website)}` : ''}
+                              </div>
+                            </>
+                          ) : (
+                            formatBhKurus(r.amount)
+                          )}
+                        </TD>
+                        <TD>
+                          <div className="flex flex-wrap gap-1">
+                            {r.website?.status === 'PAID' ? <Badge tone="success">Ödendi</Badge> : null}
+                            <Badge tone={st.tone}>{st.label}</Badge>
+                          </div>
                         </TD>
                         <TD className="whitespace-nowrap text-xs">{formatBhDateTime(r.acceptedAt)}</TD>
                         <TD>
