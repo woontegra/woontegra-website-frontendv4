@@ -17,7 +17,7 @@ export function AdminSettingsLayout() {
     <div className="w-full min-w-0 space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Site Ayarları</h1>
-        <p className="mt-1 text-sm text-slate-600">V3 admin ayarları — site, ödeme, e-posta ve kullanıcı yapılandırması.</p>
+        <p className="mt-1 text-sm text-slate-600">Site, ödeme, e-posta ve kullanıcı ayarları.</p>
       </div>
 
       <nav className="flex flex-wrap gap-2 border-b border-slate-200 pb-1">

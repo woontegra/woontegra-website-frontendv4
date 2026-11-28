@@ -68,7 +68,7 @@ function SifreKasasiFeaturedCard({ item }: { item: AdminDownloadStatsItem }) {
               <h2 className="text-lg font-semibold text-emerald-950">{item.name}</h2>
             </div>
             <p className="mt-1 text-sm text-emerald-900">
-              Ücretsiz indirme sayaçları `DownloadStat` tablosundan okunur. Setup ve portable ayrı tutulur.
+              Ücretsiz indirmeler kurulum ve portable sürüm için ayrı ayrı sayılır.
             </p>
           </div>
           <Badge tone={statusTone(item.status)}>{adminDownloadStatsStatusLabel(item.status)}</Badge>

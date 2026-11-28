@@ -68,8 +68,7 @@ export function AdminCustomersPage() {
         <CardBody className="flex items-start gap-3 text-sm text-sky-950">
           <Users className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
-            Bu ekran yalnızca website müşteri hesaplarını (`Customer`) listeler. Admin panel kullanıcıları (`User`) burada
-            görünmez. Sipariş ve ödeme verileri müşteri hesabı veya e-posta eşleşmesiyle ilişkilendirilir.
+            Sitede hesap açan müşteriler listelenir. Siparişler müşteriye hesap ya da e-posta adresi üzerinden bağlanır.
           </p>
         </CardBody>
       </Card>

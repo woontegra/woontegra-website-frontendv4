@@ -50,8 +50,8 @@ export function DataDeletionRequestPage() {
           <LegalSection title="Silme talebi nasıl gönderilir?" id="silme-talebi-nasil">
             <p>
               Veri silme talebinizi{' '}
-              <a href="mailto:info@woontegra.com" className="font-medium text-emerald-700 hover:underline">
-                info@woontegra.com
+              <a href="mailto:kvkk@woontegra.com" className="font-medium text-emerald-700 hover:underline">
+                kvkk@woontegra.com
               </a>{' '}
               adresine e-posta göndererek iletebilirsiniz.
             </p>
@@ -114,8 +114,8 @@ export function DataDeletionRequestPage() {
             <p className="font-medium text-slate-900">{ORGANIZATION_LEGAL_NAME}</p>
             <p>
               E-posta:{' '}
-              <a href="mailto:info@woontegra.com" className="font-medium text-emerald-700 hover:underline">
-                info@woontegra.com
+              <a href="mailto:kvkk@woontegra.com" className="font-medium text-emerald-700 hover:underline">
+                kvkk@woontegra.com
               </a>
             </p>
             <p>

@@ -75,7 +75,6 @@ export function AdminUserSettingsPage() {
             <p>
               <span className="text-slate-500">Rol:</span> {profile.role}
             </p>
-            <p className="text-xs text-slate-500">GET /api/auth/profile</p>
           </CardBody>
         </Card>
       ) : null}
@@ -116,23 +115,20 @@ export function AdminUserSettingsPage() {
             <Button type="submit" disabled={changePasswordMutation.isPending}>
               {changePasswordMutation.isPending ? 'Güncelleniyor…' : 'Şifreyi güncelle'}
             </Button>
-            <p className="text-xs text-slate-500">POST /api/auth/change-password</p>
           </form>
         </CardBody>
       </Card>
 
       <Card>
         <CardBody className="space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">Admin kullanıcı listesi</h2>
-          <p className="text-xs text-slate-500">GET /api/users (adminOnly)</p>
+          <h2 className="text-sm font-semibold text-slate-900">Yönetici hesapları</h2>
 
           {usersQuery.isLoading ? <LoadingState label="Kullanıcılar…" /> : null}
 
           {users.length === 0 ? (
             <AdminMissingEndpointCard
-              title="Kullanıcı listesi boş veya servis placeholder"
-              endpointHint="GET /api/users — users.service.ts şu an boş dizi döndürüyor"
-              description="Backend usersService henüz veritabanından kullanıcı listelemiyor. Profil ve şifre değiştirme aktif; çoklu admin yönetimi backend geliştirmesi gerektirir."
+              title="Şu an tek yönetici hesabı var"
+              description="Panele ikinci bir yönetici eklemek henüz mümkün değil. Şifrenizi yukarıdan değiştirebilirsiniz."
             />
           ) : (
             <div className="overflow-x-auto">

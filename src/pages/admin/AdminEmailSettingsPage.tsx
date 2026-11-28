@@ -103,14 +103,11 @@ export function AdminEmailSettingsPage() {
         <CardBody className="space-y-2 text-sm text-sky-950">
           <p className="font-medium">Üretim e-postaları hakkında</p>
           <p>
-            Satış sonrası müşteri e-postaları backend <code className="rounded bg-white/80 px-1">mail.service</code>{' '}
-            üzerinden gönderilir (Gmail / <code className="rounded bg-white/80 px-1">GMAIL_APP_PASSWORD</code> env).
-            Aşağıdaki SMTP alanları <code className="rounded bg-white/80 px-1">PATCH /api/settings</code> ile kaydedilir
-            ve <code className="rounded bg-white/80 px-1">POST /api/settings/test-email</code> testinde kullanılır.
+            Müşterilere giden sipariş ve teslimat e-postaları Woontegra adına info@woontegra.com adresinden
+            gönderilir. Bu gönderim ayarı sunucuda tanımlıdır; buradan değiştirilmez.
           </p>
           <p className="text-xs text-sky-800">
-            Gönderen adı/e-posta için ayrı backend alanı yok; test e-postasında gönderen olarak SMTP kullanıcısı
-            kullanılır. Üretim maillerinde sabit &quot;Woontegra&quot; / info@woontegra.com from adresi kullanılır.
+            Aşağıdaki alanlar yalnızca &quot;Test e-postası gönder&quot; denemesinde kullanılır.
           </p>
         </CardBody>
       </Card>
@@ -256,7 +253,7 @@ export function AdminEmailSettingsPage() {
             <CardBody className="space-y-4">
               <h2 className="text-base font-semibold text-slate-900">Satış sonrası e-posta akışı</h2>
               <p className="text-sm text-slate-600">
-                Backend mail servislerine göre gerçek akış. Olmayan adımlar &quot;aktif değil&quot; olarak işaretlenir.
+                Satış sırasında müşteriye hangi e-postaların otomatik gittiği.
               </p>
               <div className="grid gap-3 md:grid-cols-2">
                 {POST_SALES_EMAIL_FLOW.map((item) => (
@@ -269,13 +266,9 @@ export function AdminEmailSettingsPage() {
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-                      <Badge tone={item.active ? 'brand' : 'default'}>{item.active ? 'Aktif' : 'Yok / atlanır'}</Badge>
+                      <Badge tone={item.active ? 'brand' : 'default'}>{item.active ? 'Gönderiliyor' : 'Gönderilmiyor'}</Badge>
                     </div>
                     <p className="mt-2 text-sm text-slate-600">{item.description}</p>
-                    <p className="mt-2 text-xs text-slate-500">
-                      <span className="font-medium">Tetikleyici:</span> {item.trigger}
-                    </p>
-                    <p className="mt-1 font-mono text-[11px] text-slate-400">{item.backendRef}</p>
                   </div>
                 ))}
               </div>
@@ -286,9 +279,8 @@ export function AdminEmailSettingsPage() {
             <CardBody className="space-y-2">
               <h2 className="text-base font-semibold text-slate-900">E-posta şablonları</h2>
               <p className="text-sm text-slate-600">
-                E-posta şablonları bu sürümde backend üzerinden yönetilmiyor. Şablon metinleri{' '}
-                <code className="rounded bg-slate-100 px-1">mail.service.ts</code> içinde sabittir; admin şablon
-                düzenleme endpointi yoktur.
+                E-posta metinleri şu an panelden düzenlenemiyor. Değiştirmek istediğiniz bir metin olursa yazılım
+                tarafında güncellenir.
               </p>
             </CardBody>
           </Card>

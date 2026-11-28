@@ -49,6 +49,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/orders', label: 'Siparişler', badgeKey: 'ordersPending' },
       { to: '/admin/payments', label: 'Ödemeler', badgeKey: 'paymentsPending' },
       { to: '/admin/customers', label: 'Müşteriler' },
+      { to: '/admin/mesajlar', label: 'Mesajlar' },
     ],
   },
   {

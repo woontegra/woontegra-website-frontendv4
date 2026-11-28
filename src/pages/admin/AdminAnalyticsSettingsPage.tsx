@@ -131,7 +131,7 @@ export function AdminAnalyticsSettingsPage() {
     <div className="w-full min-w-0 space-y-6">
       <PageHeader
         title="Analytics & Pixel"
-        description="Google Analytics 4, GTM, Search Console ve Meta Pixel — PATCH /api/settings + GET /api/settings/tracking"
+        description="Google Analytics, Google Tag Manager, Search Console ve Meta (Facebook) Pixel ayarları"
         actions={
           <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || hasValidationError}>
             <Save className="h-4 w-4" />
@@ -253,12 +253,12 @@ export function AdminAnalyticsSettingsPage() {
       <Card>
         <CardBody className="space-y-4">
           <h2 className="text-base font-semibold text-slate-900">Meta / Facebook Pixel</h2>
-          <p className="text-xs text-slate-500">Events Manager → Pixel ID. Conversion API backend&apos;de metaConversions.service ile sınırlı event seti destekler.</p>
+          <p className="text-xs text-slate-500">Pixel ID, Meta Events Manager ekranında yazar.</p>
           <ToggleRow label="Meta Pixel aktif" checked={form.metaPixel.enabled} onChange={(enabled) => patchMeta({ enabled })} />
           <Input label="Pixel ID" value={form.metaPixel.pixelId} onChange={(e) => patchMeta({ pixelId: e.target.value.replace(/\D/g, '') })} placeholder="1234567890" />
           {validation.meta ? <p className="text-sm text-red-600">{validation.meta}</p> : null}
           <ToggleRow label="Advanced Matching" checked={form.metaPixel.advancedMatchingEnabled} onChange={(v) => patchMeta({ advancedMatchingEnabled: v })} />
-          <ToggleRow label="Conversion API (server-side)" checked={form.metaPixel.conversionApiEnabled} onChange={(v) => patchMeta({ conversionApiEnabled: v })} description="Backend metaConversions.service — tarayıcı eventleri ayrı çalışır." />
+          <ToggleRow label="Conversion API (server-side)" checked={form.metaPixel.conversionApiEnabled} onChange={(v) => patchMeta({ conversionApiEnabled: v })} description="Satın alma gibi olayları sunucudan da Meta&apos;ya bildirir." />
           <div className="space-y-1.5">
             <label className="block text-sm font-medium text-slate-700">Conversion API Access Token</label>
             <input

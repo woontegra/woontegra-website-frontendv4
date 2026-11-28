@@ -39,6 +39,8 @@ export type AdminOrderListItem = {
   paidAt?: string | null
   paymentConfirmedAt?: string | null
   createdAt: string
+  /** complete | pending_info | failed | not_sent — ödeme sonrası teslimat durumu */
+  deliveryEmailStatus?: string | null
 }
 
 export type AdminOrderListParams = {

@@ -1,6 +1,9 @@
 import type { ApiSuccess } from '@/types/api'
 import { adminApi } from '@/api/client'
 
+/** Teklif Al formundan gelen talepler mesaj metninin başında bu etiketle saklanır. */
+export const QUOTE_MESSAGE_PREFIX = '[Teklif talebi]'
+
 export type ContactMessage = {
   id: string
   name: string
@@ -38,5 +41,13 @@ export const adminContactMessagesService = {
         : res.data
     if (!Array.isArray(data)) return []
     return data.map(normalize).filter((x): x is ContactMessage => x !== null)
+  },
+
+  async markRead(id: string): Promise<void> {
+    await adminApi.patch(`/contact-messages/${encodeURIComponent(id)}/read`)
+  },
+
+  async remove(id: string): Promise<void> {
+    await adminApi.delete(`/contact-messages/${encodeURIComponent(id)}`)
   },
 }

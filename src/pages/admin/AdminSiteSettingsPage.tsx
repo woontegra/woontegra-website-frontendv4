@@ -105,7 +105,7 @@ export function AdminSiteSettingsPage() {
     <div className="w-full min-w-0 space-y-6">
       <PageHeader
         title="Site ayarları"
-        description="Genel site bilgileri, logo, iletişim ve SEO — GET/PATCH /api/settings"
+        description="Genel site bilgileri, logo, iletişim ve arama motoru ayarları"
         actions={
           <Button onClick={onSave} disabled={saveMutation.isPending}>
             {saveMutation.isPending ? 'Kaydediliyor…' : 'Kaydet'}

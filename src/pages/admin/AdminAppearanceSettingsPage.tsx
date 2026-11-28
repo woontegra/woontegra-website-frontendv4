@@ -52,7 +52,7 @@ export function AdminAppearanceSettingsPage() {
     <div className="w-full min-w-0 space-y-6">
       <PageHeader
         title="Görünüm ayarları"
-        description="Logo, favicon ve site adı — PATCH /api/settings"
+        description="Logo, tarayıcı sekmesi simgesi ve site adı"
         actions={
           <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
             {saveMutation.isPending ? 'Kaydediliyor…' : 'Kaydet'}
@@ -62,8 +62,8 @@ export function AdminAppearanceSettingsPage() {
 
       <Card className="border-slate-200 bg-slate-50/50">
         <CardBody className="text-sm text-slate-700">
-          Tema builder veya header/footer layout editörü backend&apos;de yok. Renk alanları (primaryColor) site
-          ayarlarında saklanır ancak V3 public tema motoru sınırlıdır. Tüm site ayarları için{' '}
+          Sayfaların içeriği Page Builder&apos;dan değiştirilir. Bu ekranda yalnızca logo, simge ve site adı var. Diğer
+          ayarlar için{' '}
           <Link to="/admin/settings/site" className="font-medium text-brand-700 hover:underline">
             Site Ayarları
           </Link>

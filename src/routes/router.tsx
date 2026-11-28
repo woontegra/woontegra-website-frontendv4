@@ -188,6 +188,9 @@ const AdminCampaignListPage = lazy(() =>
 const AdminCampaignFormPage = lazy(() =>
   import('@/pages/admin/AdminCampaignFormPage').then((m) => ({ default: m.AdminCampaignFormPage })),
 )
+const AdminContactMessagesPage = lazy(() =>
+  import('@/pages/admin/AdminContactMessagesPage').then((m) => ({ default: m.AdminContactMessagesPage })),
+)
 const AdminCouponListPage = lazy(() =>
   import('@/pages/admin/AdminCouponListPage').then((m) => ({ default: m.AdminCouponListPage })),
 )
@@ -531,6 +534,7 @@ export const router = createBrowserRouter([
           { path: 'campaigns/new', element: <LazyPage><AdminCampaignFormPage /></LazyPage> },
           { path: 'campaigns/:id/edit', element: <LazyPage><AdminCampaignFormPage /></LazyPage> },
           { path: 'coupons', element: <LazyPage><AdminCouponListPage /></LazyPage> },
+          { path: 'mesajlar', element: <LazyPage><AdminContactMessagesPage /></LazyPage> },
           { path: 'coupons/new', element: <LazyPage><AdminCouponFormPage /></LazyPage> },
           { path: 'coupons/:id/edit', element: <LazyPage><AdminCouponFormPage /></LazyPage> },
           { path: 'bh', element: <LazyPage><AdminBhOverviewPage /></LazyPage> },

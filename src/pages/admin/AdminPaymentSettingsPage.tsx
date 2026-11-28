@@ -187,9 +187,9 @@ export function AdminPaymentSettingsPage() {
               </label>
               {dto?.effectiveTestMode != null ? (
                 <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                  Backend şu an{' '}
+                  Ödeme şu an{' '}
                   <strong>{dto.effectiveTestMode ? 'TEST' : 'CANLI'}</strong> mod kullanıyor
-                  {dto.effectiveConfigSource ? ` (${dto.effectiveConfigSource === 'database' ? 'veritabanı' : 'ortam değişkeni'})` : ''}.
+                  {dto.effectiveConfigSource ? ` (${dto.effectiveConfigSource === 'database' ? 'bu ekrandaki ayarlar' : 'sunucu ayarları'})` : ''}.
                   Canlı ödeme için &ldquo;Test modu&rdquo; kutusunun <strong>işaretli olmaması</strong> gerekir.
                 </p>
               ) : null}
@@ -252,9 +252,8 @@ export function AdminPaymentSettingsPage() {
         <div className="space-y-4">
           <Card className="border-amber-100 bg-amber-50/50">
             <CardBody className="text-sm text-amber-950">
-              Havale/EFT bilgileri checkout ve ödeme başarı ekranında{' '}
-              <code className="rounded bg-amber-100 px-1">GET /api/payments/bank-transfer-display</code> ile okunur.
-              Website backend&apos;de admin düzenleme endpointi bulunamadı; bilgiler salt okunur gösterilir.
+              Havale/EFT bilgileri ödeme sayfasında ve ödeme sonrası ekranda müşteriye gösterilir. Bu bilgiler sunucuda
+              tanımlıdır; buradan yalnızca görüntülenir.
             </CardBody>
           </Card>
 

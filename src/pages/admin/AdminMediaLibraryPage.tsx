@@ -76,7 +76,7 @@ export function AdminMediaLibraryPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Medya Kütüphanesi</h1>
           <p className="mt-1 text-sm text-slate-600">
-            GET /api/admin/media · POST /api/admin/media/upload
+            Sitede kullanılan görseller, videolar ve dosyalar.
           </p>
         </div>
         <div className="flex gap-2">

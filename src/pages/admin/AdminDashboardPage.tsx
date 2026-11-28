@@ -556,28 +556,15 @@ export function AdminDashboardPage() {
                 <div className="flex items-center gap-2">
                   <CreditCard className="h-4 w-4 text-brand-600" />
                   <div>
-                    <h2 className="text-sm font-semibold text-slate-900">Masaüstü lisans özetleri</h2>
-                    <p className="text-xs text-slate-500">Merkezi lisans sistemiyle ilişkili website kayıt özeti</p>
+                    <h2 className="text-sm font-semibold text-slate-900">Teslimatı tamamlanmamış siparişler</h2>
+                    <p className="text-xs text-slate-500">
+                      Ödemesi alınmış ama müşteriye erişim veya lisans ulaştırılamamış siparişler
+                    </p>
                   </div>
                 </div>
 
                 {licensesQuery.isError ? <SectionError label="Lisanslar" /> : null}
 
-                <div className="rounded-lg border border-brand-100 bg-brand-50/40 px-3 py-2 text-xs text-slate-600">
-                  Masaüstü program lisanslarının gerçek yönetimi merkezi Woontegra lisans sistemindedir. Bu panelde
-                  yalnızca website siparişlerinden oluşan özet kayıtlar ve teslimat durumu izlenir.
-                </div>
-
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="rounded-lg bg-slate-50 px-3 py-2">
-                    <p className="text-xs text-slate-500">Özet kaydı olan sipariş</p>
-                    <p className="text-lg font-semibold">{dashboard.ordersWithLicenseCount}</p>
-                  </div>
-                  <div className="rounded-lg bg-slate-50 px-3 py-2">
-                    <p className="text-xs text-slate-500">Kayıt bekleyen (ödendi)</p>
-                    <p className="text-lg font-semibold text-amber-700">{dashboard.paidAwaitingLicense.length}+</p>
-                  </div>
-                </div>
 
                 <div className="overflow-x-auto">
                   <Table>
@@ -585,7 +572,7 @@ export function AdminDashboardPage() {
                       <TR>
                         <TH>Sipariş</TH>
                         <TH>Müşteri</TH>
-                        <TH>Lisans durumu</TH>
+                        <TH>Durum</TH>
                         <TH className="w-10"> </TH>
                       </TR>
                     </THead>
@@ -594,7 +581,7 @@ export function AdminDashboardPage() {
                       dashboard.recentOrders.filter((o) => dashboard.licenseByOrderId.has(o.id)).length === 0 ? (
                         <TR>
                           <TD colSpan={4} className="text-center text-sm text-slate-500">
-                            Lisans ilişkili sipariş bulunamadı.
+                            Teslimatı yarım kalan sipariş yok.
                           </TD>
                         </TR>
                       ) : (
@@ -604,7 +591,7 @@ export function AdminDashboardPage() {
                               <TD className="whitespace-nowrap font-medium">{row.orderNo}</TD>
                               <TD className="max-w-[8rem] truncate">{row.customerEmail}</TD>
                               <TD>
-                                <Badge tone="warning">Merkezi kayıt bekliyor</Badge>
+                                <Badge tone="warning">Teslimat tamamlanmadı</Badge>
                               </TD>
                               <TD>
                                 <Link
@@ -707,7 +694,9 @@ export function AdminDashboardPage() {
                   </Table>
                 </div>
 
-                <p className="text-xs text-slate-500">Müşteri talepleri modülü henüz aktif değil.</p>
+                <Link to="/admin/mesajlar" className="text-xs font-medium text-brand-600 hover:underline">
+                  Tüm mesajlar →
+                </Link>
               </CardBody>
             </Card>
           </div>

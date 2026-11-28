@@ -208,7 +208,8 @@ export function buildAdminDashboardData(input: {
     licenseByOrderId.set(lic.orderId, list)
   }
 
-  const paidAwaitingLicense = sorted.filter((o) => isPaidOrder(o) && !licenseByOrderId.has(o.id))
+  /** Ödemesi alınmış ama müşteriye erişim/lisans ulaştırılamamış siparişler. */
+  const paidAwaitingLicense = sorted.filter((o) => isPaidOrder(o) && o.deliveryEmailStatus === 'failed')
   const ordersWithLicenseCount = sorted.filter((o) => licenseByOrderId.has(o.id)).length
 
   const activeLicenses = licenses.filter((l) => l.status === 'ACTIVE').length
@@ -218,8 +219,13 @@ export function buildAdminDashboardData(input: {
   ).length
   const activeProducts = products.filter((p) => p.isActive !== false).length
   const inactiveProducts = products.length - activeProducts
-  const noPriceProducts = products.filter((p) => p.isActive !== false && (!p.price || p.price <= 0))
-  const activeNotForSaleProducts = products.filter((p) => p.isActive !== false && p.purchaseEnabled === false)
+  const isFreeProduct = (p: AdminProduct) => p.purchaseEnabled === false && (!p.price || p.price <= 0)
+  const noPriceProducts = products.filter(
+    (p) => p.isActive !== false && (!p.price || p.price <= 0) && !isFreeProduct(p),
+  )
+  const activeNotForSaleProducts = products.filter(
+    (p) => p.isActive !== false && p.purchaseEnabled === false && !isFreeProduct(p),
+  )
   const unreadMessages = messages.filter((m) => !m.read).length
 
   const alerts: DashboardAlert[] = []
@@ -263,7 +269,8 @@ export function buildAdminDashboardData(input: {
     alerts.push({
       id: 'unread-messages',
       tone: 'danger',
-      message: `${unreadMessages} okunmamış müşteri talebi (modül henüz aktif değil)`,
+      message: `${unreadMessages} okunmamış mesaj`,
+      href: '/admin/mesajlar',
     })
   }
 
@@ -271,7 +278,7 @@ export function buildAdminDashboardData(input: {
     alerts.push({
       id: 'license-pending',
       tone: 'warning',
-      message: `${paidAwaitingLicense.length} ödenmiş sipariş merkezi lisans kaydı bekliyor`,
+      message: `${paidAwaitingLicense.length} ödenmiş siparişin teslimatı tamamlanmadı`,
       href: '/admin/orders',
     })
   }

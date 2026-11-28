@@ -105,10 +105,10 @@ export function AdminSaasMembershipCreatePage() {
 
       <Card className="border-emerald-200 bg-emerald-50/60">
         <CardBody className="space-y-2 text-sm text-emerald-900">
-          <p className="font-semibold text-emerald-950">Bu fazda gerçek veriyle çalışan manuel oluşturma</p>
+          <p className="font-semibold text-emerald-950">Elle abonelik oluşturma</p>
           <p>
-            Abonelik, mevcut müşteri hesabına e-posta ile bağlanır ve `CustomerSaasMembership` tablosuna yazılır.
-            Oluşan kayıt müşteri panelindeki `hesabim/uyelikler` ekranında görünür.
+            Abonelik, sitede hesabı olan müşteriye e-posta adresiyle bağlanır. Müşteri bunu Hesabım &gt; Üyelikler
+            ekranında görür.
           </p>
         </CardBody>
       </Card>
