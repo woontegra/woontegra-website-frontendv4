@@ -16,6 +16,7 @@ import {
 } from '@/services/adminContactMessagesService'
 import { useToastStore } from '@/store/toastStore'
 import { formatDateTime } from '@/utils/adminOrderUi'
+import { Pagination, pageSlice, useAdminPage } from '@/components/ui/Pagination'
 
 type Filter = 'all' | 'unread' | 'quote'
 
@@ -40,6 +41,7 @@ export function AdminContactMessagesPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ContactMessage | null>(null)
+  const [page, setPage] = useAdminPage()
 
   const query = useQuery({
     queryKey: ['admin', 'contact-messages', 'list'],
@@ -94,7 +96,7 @@ export function AdminContactMessagesPage() {
             ['quote', `Teklif talepleri (${all.filter(isQuote).length})`],
           ] as const
         ).map(([key, label]) => (
-          <Button key={key} size="sm" variant={filter === key ? 'primary' : 'secondary'} onClick={() => setFilter(key)}>
+          <Button key={key} size="sm" variant={filter === key ? 'primary' : 'secondary'} onClick={() => { setFilter(key); setPage(1) }}>
             {label}
           </Button>
         ))}
@@ -105,7 +107,7 @@ export function AdminContactMessagesPage() {
       {query.data && rows.length === 0 ? <EmptyState title="Mesaj yok" description="Bu filtrede gösterilecek mesaj yok." /> : null}
 
       <div className="space-y-2">
-        {rows.map((m) => {
+        {pageSlice(rows, page).map((m) => {
           const open = openId === m.id
           const wa = m.phone ? whatsappHref(m.phone) : null
           return (
@@ -179,6 +181,8 @@ export function AdminContactMessagesPage() {
           )
         })}
       </div>
+
+      {rows.length ? <Pagination page={page} total={rows.length} onPageChange={setPage} /> : null}
 
       <ConfirmDialog
         open={deleteTarget !== null}

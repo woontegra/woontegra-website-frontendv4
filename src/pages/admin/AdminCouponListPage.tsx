@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Pagination, pageSlice, useAdminPage } from '@/components/ui/Pagination'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus } from 'lucide-react'
@@ -19,6 +20,7 @@ function discountLabel(row: AdminCoupon): string {
 }
 
 export function AdminCouponListPage() {
+  const [page, setPage] = useAdminPage()
   const toast = useToastStore((s) => s.show)
   const queryClient = useQueryClient()
   const [includeArchived, setIncludeArchived] = useState(false)
@@ -71,7 +73,7 @@ export function AdminCouponListPage() {
                 </TR>
               </THead>
               <TBody>
-                {query.data.map((row) => (
+                {pageSlice(query.data, page).map((row) => (
                   <TR key={row.id}>
                     <TD className="font-medium">{row.name}</TD>
                     <TD className="font-mono text-xs">{row.code}</TD>
@@ -109,6 +111,7 @@ export function AdminCouponListPage() {
                 ))}
               </TBody>
             </Table>
+            <Pagination page={page} total={query.data.length} onPageChange={setPage} />
           </CardBody>
         </Card>
       ) : null}

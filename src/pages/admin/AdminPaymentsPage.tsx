@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Pagination, pageSlice, useAdminPage } from '@/components/ui/Pagination'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, RefreshCw } from 'lucide-react'
@@ -23,6 +24,7 @@ import {
 } from '@/utils/adminOrderUi'
 
 export function AdminPaymentsPage() {
+  const [page, setPage] = useAdminPage()
   const [searchParams] = useSearchParams()
   const [customerQuery, setCustomerQuery] = useState(searchParams.get('customerQuery') ?? '')
   const [paymentProvider, setPaymentProvider] = useState('')
@@ -109,7 +111,7 @@ export function AdminPaymentsPage() {
                 </TR>
               </THead>
               <TBody>
-                {rows.map((row) => {
+                {pageSlice(rows, page).map((row) => {
                   const payKind = resolvePaymentBadgeKind({ ...row, status: row.orderStatus })
                   const orderMeta = orderStatusMeta(row.orderStatus)
                   return (
@@ -142,6 +144,7 @@ export function AdminPaymentsPage() {
                 })}
               </TBody>
             </Table>
+            <Pagination page={page} total={rows.length} onPageChange={setPage} />
           </CardBody>
         </Card>
       ) : null}

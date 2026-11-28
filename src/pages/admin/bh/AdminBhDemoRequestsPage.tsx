@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { ADMIN_PAGE_SIZE, Pagination, useAdminPage } from '@/components/ui/Pagination'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
@@ -107,7 +108,9 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 export function AdminBhDemoRequestsPage() {
   const [q, setQ] = useState('')
   const [selected, setSelected] = useState<BhDemoRequest | null>(null)
-  const params = useMemo(() => ({ page: 1, limit: 50, q: q.trim() || undefined }), [q])
+  const [page, setPage] = useAdminPage()
+  useEffect(() => setPage(1), [q, setPage])
+  const params = useMemo(() => ({ page, limit: ADMIN_PAGE_SIZE, q: q.trim() || undefined }), [q, page])
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['admin', 'bh', 'demo-requests', params],
@@ -189,6 +192,7 @@ export function AdminBhDemoRequestsPage() {
                 </TBody>
               </Table>
             )}
+            <Pagination page={page} total={data?.total ?? rows.length} onPageChange={setPage} />
           </CardBody>
         </Card>
       ) : null}

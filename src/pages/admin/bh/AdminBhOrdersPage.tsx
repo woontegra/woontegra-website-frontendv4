@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { useMemo, useState } from 'react'
+import { ADMIN_PAGE_SIZE, Pagination, useAdminPage } from '@/components/ui/Pagination'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, RefreshCw } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
@@ -40,15 +41,17 @@ export function AdminBhOrdersPage() {
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [detailOid, setDetailOid] = useState<string | null>(null)
+  const [page, setPage] = useAdminPage()
+  useEffect(() => setPage(1), [q, status, setPage])
 
   const params = useMemo(
     () => ({
-      page: 1,
-      limit: 50,
+      page,
+      limit: ADMIN_PAGE_SIZE,
       q: q.trim() || undefined,
       status: status || undefined,
     }),
-    [q, status],
+    [q, status, page],
   )
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
@@ -186,6 +189,7 @@ export function AdminBhOrdersPage() {
                 </TBody>
               </Table>
             )}
+            <Pagination page={page} total={data?.total ?? rows.length} onPageChange={setPage} />
           </CardBody>
         </Card>
       ) : null}

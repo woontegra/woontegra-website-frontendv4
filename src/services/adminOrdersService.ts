@@ -13,7 +13,8 @@ import { adminApi } from '@/api/client'
 
 export const adminOrdersService = {
   async list(params?: AdminOrderListParams): Promise<AdminOrderListItem[]> {
-    const res = await adminApi.get<ApiSuccess<unknown>>('/admin/orders', { params })
+    // Sunucu varsayılanı son 50 sipariştir; listeler ve ana ekran istatistikleri için hepsi alınır (sayfalama ekranda yapılır).
+    const res = await adminApi.get<ApiSuccess<unknown>>('/admin/orders', { params: { take: 1000, ...params } })
     return normalizeAdminOrderList(unwrapApiData(res.data, 'adminOrders.list'))
   },
 

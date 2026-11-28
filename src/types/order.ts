@@ -52,6 +52,8 @@ export type AdminOrderListParams = {
   paymentStatus?: string
   dateFrom?: string
   dateTo?: string
+  take?: number
+  skip?: number
 }
 
 export type AdminOrderItem = {

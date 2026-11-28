@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { ADMIN_PAGE_SIZE, Pagination, useAdminPage } from '@/components/ui/Pagination'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
@@ -33,14 +34,16 @@ export function AdminBhBankTransfersPage() {
   const [rejectRow, setRejectRow] = useState<BhBankTransferItem | null>(null)
   const [rejectionNote, setRejectionNote] = useState('')
 
+  const [page, setPage] = useAdminPage()
+  useEffect(() => setPage(1), [q, status, setPage])
   const params = useMemo(
     () => ({
-      page: 1,
-      limit: 50,
+      page,
+      limit: ADMIN_PAGE_SIZE,
       q: q.trim() || undefined,
       status: status || undefined,
     }),
-    [q, status],
+    [q, status, page],
   )
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
@@ -201,6 +204,7 @@ export function AdminBhBankTransfersPage() {
                 </TBody>
               </Table>
             )}
+            <Pagination page={page} total={data?.total ?? rows.length} onPageChange={setPage} />
           </CardBody>
         </Card>
       ) : null}

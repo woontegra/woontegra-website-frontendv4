@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Pagination, pageSlice, useAdminPage } from '@/components/ui/Pagination'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Cloud, Eye, RefreshCw } from 'lucide-react'
@@ -32,6 +33,7 @@ function kalanGunLabel(days: number | null): string {
 }
 
 export function AdminSaasMembershipsPage() {
+  const [page, setPage] = useAdminPage()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [productId, setProductId] = useState('')
@@ -177,7 +179,7 @@ export function AdminSaasMembershipsPage() {
                 </TR>
               </THead>
               <TBody>
-                {items.map((row) => (
+                {pageSlice(items, page).map((row) => (
                   <TR key={row.id}>
                     <TD>
                       <div className="font-medium text-slate-900">{row.customerName}</div>
@@ -226,6 +228,7 @@ export function AdminSaasMembershipsPage() {
                 ))}
               </TBody>
             </Table>
+            <Pagination page={page} total={items.length} onPageChange={setPage} />
           </CardBody>
         </Card>
       ) : null}

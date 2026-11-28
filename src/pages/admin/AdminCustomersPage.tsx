@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Pagination, pageSlice, useAdminPage } from '@/components/ui/Pagination'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, Users } from 'lucide-react'
@@ -30,6 +31,7 @@ const FILTER_OPTIONS = [
 ] as const
 
 export function AdminCustomersPage() {
+  const [page, setPage] = useAdminPage()
   const [searchParams] = useSearchParams()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState(searchParams.get('filter') ?? '')
@@ -148,7 +150,7 @@ export function AdminCustomersPage() {
                 </TR>
               </THead>
               <TBody>
-                {items.map((row) => (
+                {pageSlice(items, page).map((row) => (
                   <TR key={row.id}>
                     <TD>
                       <div className="font-medium text-slate-900">{row.name}</div>
@@ -187,6 +189,7 @@ export function AdminCustomersPage() {
                 ))}
               </TBody>
             </Table>
+            <Pagination page={page} total={items.length} onPageChange={setPage} />
           </CardBody>
         </Card>
       ) : null}

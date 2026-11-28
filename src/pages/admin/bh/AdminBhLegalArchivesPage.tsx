@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ADMIN_PAGE_SIZE, Pagination, useAdminPage } from '@/components/ui/Pagination'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
@@ -39,9 +40,11 @@ export function AdminBhLegalArchivesPage() {
   const [pdfError, setPdfError] = useState<string | null>(null)
   const [pdfLoading, setPdfLoading] = useState(false)
 
+  const [page, setPage] = useAdminPage()
+  useEffect(() => setPage(1), [status, setPage])
   const params = useMemo(
-    () => ({ page: 1, limit: 50, status: status || undefined }),
-    [status],
+    () => ({ page, limit: ADMIN_PAGE_SIZE, status: status || undefined }),
+    [status, page],
   )
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
@@ -254,6 +257,7 @@ export function AdminBhLegalArchivesPage() {
                 </TBody>
               </Table>
             )}
+            <Pagination page={page} total={total} onPageChange={setPage} />
           </CardBody>
         </Card>
       ) : null}

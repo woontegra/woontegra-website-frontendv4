@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Pagination, pageSlice, useAdminPage } from '@/components/ui/Pagination'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
@@ -40,6 +41,7 @@ function targetSummary(c: Campaign): string {
 }
 
 export function AdminCampaignListPage() {
+  const [page, setPage] = useAdminPage()
   const queryClient = useQueryClient()
   const toast = useToastStore((s) => s.show)
   const [search, setSearch] = useState('')
@@ -172,7 +174,7 @@ export function AdminCampaignListPage() {
                   </TR>
                 </THead>
                 <TBody>
-                  {data.map((item) => {
+                  {pageSlice(data, page).map((item) => {
                     const status = scheduleStatusLabel(item.scheduleStatus, item.active)
                     const tone =
                       status === 'Aktif'
@@ -223,6 +225,7 @@ export function AdminCampaignListPage() {
                   })}
                 </TBody>
               </Table>
+              <Pagination page={page} total={data.length} onPageChange={setPage} />
               {isFetching && !isLoading ? (
                 <p className="mt-2 text-xs text-slate-400">Güncelleniyor…</p>
               ) : null}

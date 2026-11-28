@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Pagination, pageSlice, useAdminPage } from '@/components/ui/Pagination'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, Mail, RefreshCw } from 'lucide-react'
@@ -23,6 +24,7 @@ const SEND_EMAIL_CONFIRM =
   'Bu lisans bilgileri müşteriye yeniden gönderilsin mi? Mevcut aktivasyon şifresi e-postada yer almayabilir.'
 
 export function AdminLicensesPage() {
+  const [page, setPage] = useAdminPage()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [sendingId, setSendingId] = useState<string | null>(null)
@@ -142,7 +144,7 @@ export function AdminLicensesPage() {
                 </TR>
               </THead>
               <TBody>
-                {items.map((row) => (
+                {pageSlice(items, page).map((row) => (
                   <TR key={row.id}>
                     <TD className="max-w-[140px] truncate text-xs text-slate-800" title={row.licenseKey}>
                       {row.licenseKey || '—'}
@@ -193,6 +195,7 @@ export function AdminLicensesPage() {
                 ))}
               </TBody>
             </Table>
+            <Pagination page={page} total={items.length} onPageChange={setPage} />
           </CardBody>
         </Card>
       ) : null}
