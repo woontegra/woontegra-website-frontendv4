@@ -92,6 +92,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Site',
     items: [
+      { to: '/admin/sayfalar', label: 'Sayfalar' },
       { to: '/admin/builder', label: 'Page Builder' },
       { to: '/admin/settings', label: 'Site Ayarları' },
       { to: '/admin/test-data-cleanup', label: 'Test Verisi Temizleme' },
