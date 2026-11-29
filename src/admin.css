@@ -4,3 +4,10 @@
 @source '../src/builder/admin/**';
 @source '../src/builder/edit/**';
 @source '../src/builder/store/**';
+
+/* Panel sıkı görünüm: tablo satırları daha alçak (yalnızca admin paneli). */
+.admin-shell th,
+.admin-shell td {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}

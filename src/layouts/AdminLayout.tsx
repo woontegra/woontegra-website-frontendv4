@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import '@/admin.css'
 import {
@@ -134,14 +135,27 @@ export function AdminLayout() {
   const clearSession = useAuthStore((s) => s.clearAdminSession)
   const { data: badges } = useAdminSidebarBadges()
 
+  // Panel sıkı görünüm: tüm ölçüler (yazı, boşluk, düğme) %12,5 küçülür. Page Builder önizlemesi sitedeki
+  // gerçek boyutu göstermeli; orada uygulanmaz. Panelden çıkınca site normal boyuta döner.
+  const isBuilder = location.pathname.startsWith('/admin/builder')
+  useEffect(() => {
+    if (isBuilder) return
+    const root = document.documentElement
+    const previous = root.style.fontSize
+    root.style.fontSize = '14px'
+    return () => {
+      root.style.fontSize = previous
+    }
+  }, [isBuilder])
+
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="w-56 shrink-0 border-r border-slate-200 bg-white p-4">
-        <p className="mb-6 text-sm font-bold text-slate-900">Woontegra Admin</p>
-        <nav className="space-y-5">
+    <div className="admin-shell flex min-h-screen bg-slate-50">
+      <aside className="sticky top-0 h-screen w-52 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-2.5 py-3">
+        <p className="mb-3 px-2 text-sm font-bold text-slate-900">Woontegra Admin</p>
+        <nav className="space-y-3">
           {NAV_GROUPS.map((group) => (
             <div key={group.title}>
-              <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <p className="mb-0.5 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 {group.title}
               </p>
               <div className="space-y-0.5">
@@ -154,7 +168,7 @@ export function AdminLayout() {
                       key={item.to}
                       to={item.to}
                       className={cn(
-                        'flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition',
+                        'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition',
                         active
                           ? 'bg-emerald-50 font-medium text-emerald-800'
                           : 'text-slate-600 hover:bg-slate-50',
@@ -176,12 +190,12 @@ export function AdminLayout() {
             clearSession()
             window.location.assign('/admin/giris')
           }}
-          className="mt-8 text-sm text-slate-500 hover:text-slate-800"
+          className="mt-4 px-2.5 text-[13px] text-slate-500 hover:text-slate-800"
         >
           Çıkış
         </button>
       </aside>
-      <div className="min-w-0 flex-1 p-6">
+      <div className="min-w-0 flex-1 px-4 py-4 xl:px-6">
         <Outlet />
       </div>
     </div>

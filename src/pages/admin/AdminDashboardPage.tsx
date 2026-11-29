@@ -4,18 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
   ArrowRight,
-  Banknote,
-  Boxes,
-  Cloud,
   CreditCard,
   Eye,
-  Image,
-  LayoutDashboard,
   Mail,
-  Package,
   RefreshCw,
-  Settings,
-  ShoppingBag,
   TrendingUp,
 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -44,16 +36,6 @@ import {
 import { buildAdminDashboardData, truncateText } from '@/utils/adminDashboardStats'
 import { cn } from '@/lib/cn'
 
-const QUICK_ACTIONS = [
-  { label: 'SaaS abonelikleri', href: '/admin/saas-subscriptions', icon: Cloud },
-  { label: 'Yeni ürün ekle', href: '/admin/products/new', icon: Package },
-  { label: 'Ürünleri yönet', href: '/admin/products', icon: Boxes },
-  { label: 'Siparişleri gör', href: '/admin/orders', icon: ShoppingBag },
-  { label: 'Medya yükle', href: '/admin/media', icon: Image },
-  { label: 'Page Builder', href: '/admin/builder', icon: LayoutDashboard },
-  { label: 'Site ayarları', href: '/admin/settings', icon: Settings },
-] as const
-
 function SectionError({ label }: { label: string }) {
   return <p className="text-sm text-amber-700">{label} yüklenemedi; diğer bölümler gösteriliyor.</p>
 }
@@ -71,9 +53,11 @@ function StatCard({
 }) {
   const body = (
     <Card className={cn(highlight && 'ring-1 ring-amber-200')}>
-      <CardBody className="p-4">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</p>
-        <p className="mt-1.5 text-xl font-semibold text-slate-900">{value}</p>
+      <CardBody className="px-3 py-2.5">
+        <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500" title={label}>
+          {label}
+        </p>
+        <p className="mt-0.5 text-lg font-semibold leading-tight text-slate-900">{value}</p>
       </CardBody>
     </Card>
   )
@@ -216,42 +200,8 @@ export function AdminDashboardPage() {
 
       {!loading && dashboard ? (
         <>
-          {/* Alerts */}
-          <Card className={dashboard.alerts.length > 0 ? 'border-amber-200 bg-amber-50/50' : ''}>
-            <CardBody className="space-y-2 p-4">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-600" />
-                <h2 className="text-sm font-semibold text-slate-900">Dikkat gerekenler</h2>
-              </div>
-              {dashboard.alerts.length === 0 ? (
-                <p className="text-sm text-slate-600">Şu an dikkat gerektiren kayıt yok.</p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {dashboard.alerts.map((a) => (
-                    <li key={a.id}>
-                      {a.href ? (
-                        <Link
-                          to={a.href}
-                          className="flex items-center gap-2 text-sm text-slate-700 hover:text-brand-700"
-                        >
-                          <Badge tone={a.tone === 'danger' ? 'danger' : a.tone === 'warning' ? 'warning' : 'default'}>
-                            !
-                          </Badge>
-                          {a.message}
-                          <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
-                        </Link>
-                      ) : (
-                        <span className="text-sm text-slate-700">{a.message}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardBody>
-          </Card>
-
           {/* Summary cards */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-12">
             <StatCard
               label="Bugünkü ciro"
               value={formatMoney(dashboard.todayRevenue, dashboard.todayCurrency)}
@@ -274,24 +224,18 @@ export function AdminDashboardPage() {
               href="/admin/payments"
             />
             <StatCard label="Ödenen sipariş" value={String(dashboard.baseStats.paidOrders)} href="/admin/orders" />
-            <StatCard label="Toplam ürün" value={String(dashboard.totalProducts)} href="/admin/products" />
             <StatCard
-              label="Aktif SaaS Abonelikleri"
+              label="Aktif SaaS aboneliği"
               value={String(dashboard.activeSaasMemberships)}
               href="/admin/saas-subscriptions"
             />
             <StatCard
-              label="Süresi Dolmak Üzere Olan SaaS Abonelikleri"
+              label="7 günde bitecek abonelik"
               value={String(dashboard.expiringSoonSaasMemberships)}
               href="/admin/saas-subscriptions"
             />
             <StatCard
-              label="Masaüstü Lisans Özetleri"
-              value={String(dashboard.activeLicenses)}
-              href="/admin/licenses"
-            />
-            <StatCard
-              label="Şifre Kasası toplam indirme"
+              label="Şifre Kasası indirme"
               value={downloadStatsQuery.isError ? '—' : String(sifreKasasiDownloadTotal.toLocaleString('tr-TR'))}
               href="/admin/download-stats"
             />
@@ -312,10 +256,10 @@ export function AdminDashboardPage() {
             />
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-3">
+          <div className="grid gap-4 xl:grid-cols-3">
             {/* Order operations */}
             <Card className="xl:col-span-2">
-              <CardBody className="space-y-4 p-4">
+              <CardBody className="space-y-3 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900">Sipariş operasyonu</h2>
@@ -409,31 +353,110 @@ export function AdminDashboardPage() {
               </CardBody>
             </Card>
 
-            {/* Quick actions */}
-            <Card>
-              <CardBody className="space-y-3 p-4">
-                <h2 className="text-sm font-semibold text-slate-900">Hızlı işlemler</h2>
-                <div className="grid gap-2">
-                  {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
-                    <Link
-                      key={href}
-                      to={href}
-                      className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:border-brand-200 hover:bg-brand-50/40"
-                    >
-                      <Icon className="h-4 w-4 shrink-0 text-brand-600" />
-                      <span className="flex-1">{label}</span>
-                      <ArrowRight className="h-3.5 w-3.5 opacity-40" />
-                    </Link>
-                  ))}
-                </div>
-              </CardBody>
-            </Card>
+            <div className="space-y-4">
+              {/* Alerts */}
+              {dashboard.alerts.length > 0 ? (
+              <Card className="border-amber-200 bg-amber-50/50">
+                <CardBody className="space-y-2 p-3">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-amber-600" />
+                    <h2 className="text-sm font-semibold text-slate-900">Dikkat gerekenler</h2>
+                  </div>
+                  {dashboard.alerts.length === 0 ? (
+                    <p className="text-sm text-slate-600">Şu an dikkat gerektiren kayıt yok.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {dashboard.alerts.map((a) => (
+                        <li key={a.id}>
+                          {a.href ? (
+                            <Link
+                              to={a.href}
+                              className="flex items-center gap-2 text-sm text-slate-700 hover:text-brand-700"
+                            >
+                              <Badge tone={a.tone === 'danger' ? 'danger' : a.tone === 'warning' ? 'warning' : 'default'}>
+                                !
+                              </Badge>
+                              {a.message}
+                              <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                            </Link>
+                          ) : (
+                            <span className="text-sm text-slate-700">{a.message}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CardBody>
+              </Card>
+              ) : null}
+              {/* Contact messages */}
+              <Card className={dashboard.unreadMessages > 0 ? 'ring-1 ring-amber-200' : ''}>
+                <CardBody className="space-y-3 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-brand-600" />
+                      <div>
+                        <h2 className="text-sm font-semibold text-slate-900">Son müşteri talepleri</h2>
+                        {dashboard.unreadMessages > 0 ? (
+                          <p className="text-xs font-medium text-amber-700">{dashboard.unreadMessages} okunmamış</p>
+                        ) : (
+                          <p className="text-xs text-slate-500">İletişim formu mesajları</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {messagesQuery.isError ? <SectionError label="Müşteri talepleri" /> : null}
+
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <THead>
+                        <TR>
+                          <TH>Ad</TH>
+                          <TH className="hidden sm:table-cell">E-posta</TH>
+                          <TH>Mesaj</TH>
+                          <TH className="hidden md:table-cell">Tarih</TH>
+                          <TH>Durum</TH>
+                        </TR>
+                      </THead>
+                      <TBody>
+                        {dashboard.recentMessages.length === 0 ? (
+                          <TR>
+                            <TD colSpan={5} className="text-center text-sm text-slate-500">
+                              Henüz mesaj yok.
+                            </TD>
+                          </TR>
+                        ) : (
+                          dashboard.recentMessages.map((m) => (
+                            <TR key={m.id} className={!m.read ? 'bg-amber-50/40' : undefined}>
+                              <TD className="font-medium">{m.name || '—'}</TD>
+                              <TD className="hidden max-w-[8rem] truncate sm:table-cell">{m.email}</TD>
+                              <TD className="max-w-[10rem] truncate text-sm">{truncateText(m.message, 48)}</TD>
+                              <TD className="hidden whitespace-nowrap text-xs text-slate-500 md:table-cell">
+                                {formatDateTime(m.createdAt)}
+                              </TD>
+                              <TD>
+                                <Badge tone={m.read ? 'default' : 'warning'}>{m.read ? 'Okundu' : 'Yeni'}</Badge>
+                              </TD>
+                            </TR>
+                          ))
+                        )}
+                      </TBody>
+                    </Table>
+                  </div>
+
+                  <Link to="/admin/mesajlar" className="text-xs font-medium text-brand-600 hover:underline">
+                    Tüm mesajlar →
+                  </Link>
+                </CardBody>
+              </Card>
+            </div>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
             {/* Sales summary */}
             <Card>
-              <CardBody className="space-y-4 p-4">
+              <CardBody className="space-y-3 p-3">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-brand-600" />
                   <div>
@@ -493,7 +516,7 @@ export function AdminDashboardPage() {
 
             {/* Product performance */}
             <Card>
-              <CardBody className="space-y-4 p-4">
+              <CardBody className="space-y-3 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900">Ürün performansı</h2>
@@ -547,12 +570,9 @@ export function AdminDashboardPage() {
                 </div>
               </CardBody>
             </Card>
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-2">
             {/* License / delivery */}
             <Card>
-              <CardBody className="space-y-4 p-4">
+              <CardBody className="space-y-3 p-3">
                 <div className="flex items-center gap-2">
                   <CreditCard className="h-4 w-4 text-brand-600" />
                   <div>
@@ -638,83 +658,7 @@ export function AdminDashboardPage() {
               </CardBody>
             </Card>
 
-            {/* Contact messages */}
-            <Card className={dashboard.unreadMessages > 0 ? 'ring-1 ring-amber-200' : ''}>
-              <CardBody className="space-y-4 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-brand-600" />
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900">Son müşteri talepleri</h2>
-                      {dashboard.unreadMessages > 0 ? (
-                        <p className="text-xs font-medium text-amber-700">{dashboard.unreadMessages} okunmamış</p>
-                      ) : (
-                        <p className="text-xs text-slate-500">İletişim formu mesajları</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {messagesQuery.isError ? <SectionError label="Müşteri talepleri" /> : null}
-
-                <div className="overflow-x-auto">
-                  <Table>
-                    <THead>
-                      <TR>
-                        <TH>Ad</TH>
-                        <TH className="hidden sm:table-cell">E-posta</TH>
-                        <TH>Mesaj</TH>
-                        <TH className="hidden md:table-cell">Tarih</TH>
-                        <TH>Durum</TH>
-                      </TR>
-                    </THead>
-                    <TBody>
-                      {dashboard.recentMessages.length === 0 ? (
-                        <TR>
-                          <TD colSpan={5} className="text-center text-sm text-slate-500">
-                            Henüz mesaj yok.
-                          </TD>
-                        </TR>
-                      ) : (
-                        dashboard.recentMessages.map((m) => (
-                          <TR key={m.id} className={!m.read ? 'bg-amber-50/40' : undefined}>
-                            <TD className="font-medium">{m.name || '—'}</TD>
-                            <TD className="hidden max-w-[8rem] truncate sm:table-cell">{m.email}</TD>
-                            <TD className="max-w-[10rem] truncate text-sm">{truncateText(m.message, 48)}</TD>
-                            <TD className="hidden whitespace-nowrap text-xs text-slate-500 md:table-cell">
-                              {formatDateTime(m.createdAt)}
-                            </TD>
-                            <TD>
-                              <Badge tone={m.read ? 'default' : 'warning'}>{m.read ? 'Okundu' : 'Yeni'}</Badge>
-                            </TD>
-                          </TR>
-                        ))
-                      )}
-                    </TBody>
-                  </Table>
-                </div>
-
-                <Link to="/admin/mesajlar" className="text-xs font-medium text-brand-600 hover:underline">
-                  Tüm mesajlar →
-                </Link>
-              </CardBody>
-            </Card>
           </div>
-
-          {/* Site management info */}
-          <Card>
-            <CardBody className="flex flex-wrap items-center gap-3 p-4">
-              <div className="flex items-center gap-2">
-                <Banknote className="h-4 w-4 text-brand-600" />
-                <h2 className="text-sm font-semibold text-slate-900">Site yönetimi</h2>
-                <Badge tone="brand">Woontegra</Badge>
-              </div>
-              <p className="text-sm text-slate-600">
-                Ürünler, siparişler, ödemeler, SaaS abonelikleri, blog ve içerikler bu panelden yönetilir. Masaüstü
-                lisans tarafında toplam {dashboard.baseStats.licenseRecords} website özet kaydı listeleniyor.
-              </p>
-            </CardBody>
-          </Card>
         </>
       ) : null}
     </div>

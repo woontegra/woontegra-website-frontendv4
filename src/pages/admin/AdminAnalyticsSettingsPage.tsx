@@ -159,6 +159,7 @@ export function AdminAnalyticsSettingsPage() {
         </div>
       ) : null}
 
+      <div className="grid items-start gap-4 xl:grid-cols-2 [&>*]:min-w-0">
       <Card>
         <CardBody className="space-y-4">
           <div className="flex items-center gap-2">
@@ -313,6 +314,7 @@ export function AdminAnalyticsSettingsPage() {
           </div>
         </CardBody>
       </Card>
+      </div>
 
       <div className="sticky bottom-0 flex justify-end border-t border-slate-100 bg-slate-50/90 py-3 backdrop-blur-sm">
         <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || hasValidationError}>

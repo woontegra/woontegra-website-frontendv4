@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ExternalLink, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ExternalLink, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { adminApi, getErrorMessage } from '@/api/client'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -198,6 +198,15 @@ function LegalPagesEditor() {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  // Bölümler kapalı gelir; tıklanan açılır. Uzun sayfalarda kaydırmayı azaltır.
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set())
+  const toggleOpen = (id: string) =>
+    setOpenIds((s) => {
+      const next = new Set(s)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
 
   useEffect(() => {
     if (raw.isSuccess) {
@@ -309,16 +318,38 @@ function LegalPagesEditor() {
             ayırın. Madde listesinde her satır bir madde olur.
           </div>
 
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                setOpenIds(openIds.size ? new Set() : new Set(draft.sections.map((s) => s.id)))
+              }
+            >
+              {openIds.size ? 'Hepsini kapat' : 'Hepsini aç'}
+            </Button>
+          </div>
+
           {draft.sections.map((s, i) => (
             <Card key={s.id} className={!s.active ? 'opacity-60' : undefined}>
-              <CardBody className="space-y-3">
+              <CardBody className="space-y-3 p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone="default">Bölüm {i + 1}</Badge>
+                  <button
+                    type="button"
+                    onClick={() => toggleOpen(s.id)}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                    aria-expanded={openIds.has(s.id)}
+                  >
+                    <ChevronDown
+                      className={cn('h-4 w-4 shrink-0 text-slate-400 transition', openIds.has(s.id) && 'rotate-180')}
+                    />
+                    <Badge tone="default">{i + 1}</Badge>
+                    <span className="truncate text-sm font-semibold text-slate-900">{s.title || 'Başlıksız bölüm'}</span>
+                  </button>
                   <label className="flex items-center gap-1.5 text-xs text-slate-600">
                     <input type="checkbox" checked={s.active} onChange={(e) => updateSection(i, { active: e.target.checked })} />
                     Sitede göster
                   </label>
-                  <span className="flex-1" />
                   <Button size="sm" variant="ghost" onClick={() => moveSection(i, -1)} disabled={i === 0} aria-label="Yukarı taşı">
                     <ArrowUp className="h-4 w-4" />
                   </Button>
@@ -337,6 +368,8 @@ function LegalPagesEditor() {
                     </Button>
                   ) : null}
                 </div>
+                {openIds.has(s.id) ? (
+                  <>
                 {s.kind && AUTO_SECTION_LABEL[s.kind] ? (
                   <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">{AUTO_SECTION_LABEL[s.kind]}</p>
                 ) : null}
@@ -349,6 +382,8 @@ function LegalPagesEditor() {
                   rows={rowsFor((s.listItems ?? []).join('\n'), 2)}
                   onChange={(v) => updateSection(i, { listItems: v.split('\n') })}
                 />
+                  </>
+                ) : null}
               </CardBody>
             </Card>
           ))}
@@ -820,6 +855,14 @@ function OtherPagesEditor() {
   }, [raw.isSuccess, raw.data])
 
   const groups = useMemo(() => (draft ? groupFields(draft) : []), [draft])
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set())
+  const toggleGroup = (title: string) =>
+    setOpenGroups((s) => {
+      const next = new Set(s)
+      if (next.has(title)) next.delete(title)
+      else next.add(title)
+      return next
+    })
 
   const save = async () => {
     if (!draft) return
@@ -862,9 +905,20 @@ function OtherPagesEditor() {
       {draft
         ? groups.map((g) => (
             <Card key={g.title}>
-              <CardBody className="space-y-4">
-                <h2 className="text-sm font-semibold text-slate-900">{g.title}</h2>
-                {g.fields.map((f) => (
+              <CardBody className="space-y-3 p-3">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(g.title)}
+                  className="flex w-full items-center gap-2 text-left"
+                  aria-expanded={openGroups.has(g.title)}
+                >
+                  <ChevronDown
+                    className={cn('h-4 w-4 shrink-0 text-slate-400 transition', openGroups.has(g.title) && 'rotate-180')}
+                  />
+                  <h2 className="text-sm font-semibold text-slate-900">{g.title}</h2>
+                  <span className="text-xs text-slate-400">{g.fields.length} yazı</span>
+                </button>
+                {openGroups.has(g.title) && g.fields.map((f) => (
                   <Field
                     key={f.path.join('.')}
                     label={f.label}
