@@ -188,6 +188,13 @@ const AdminCampaignListPage = lazy(() =>
 const AdminCampaignFormPage = lazy(() =>
   import('@/pages/admin/AdminCampaignFormPage').then((m) => ({ default: m.AdminCampaignFormPage })),
 )
+const AdminEmailCampaignsPage = lazy(() =>
+  import('@/pages/admin/AdminEmailCampaignsPage').then((m) => ({ default: m.AdminEmailCampaignsPage })),
+)
+const UnsubscribePage = lazy(() => import('@/pages/public/UnsubscribePage').then((m) => ({ default: m.UnsubscribePage })))
+const AdminDemoRequestsPage = lazy(() =>
+  import('@/pages/admin/AdminDemoRequestsPage').then((m) => ({ default: m.AdminDemoRequestsPage })),
+)
 const AdminPagesPage = lazy(() =>
   import('@/pages/admin/AdminPagesPage').then((m) => ({ default: m.AdminPagesPage })),
 )
@@ -416,6 +423,7 @@ export const router = createBrowserRouter([
       { path: 'blog/:slug', element: <LazyPage><BlogDetailPage /></LazyPage> },
       { path: 'iletisim', element: <LazyPage><ContactPage /></LazyPage> },
       { path: 'veri-silme-talebi', element: <LazyPage><DataDeletionRequestPage /></LazyPage> },
+      { path: 'abonelikten-cik', element: <LazyPage><UnsubscribePage /></LazyPage> },
       { path: 'teklif-al', element: <LazyPage><QuotePage /></LazyPage> },
       { path: 'sepet', element: <LazyPage><CartPage /></LazyPage> },
       { path: 'odeme', element: <LazyPage><CheckoutPage /></LazyPage> },
@@ -539,6 +547,8 @@ export const router = createBrowserRouter([
           { path: 'coupons', element: <LazyPage><AdminCouponListPage /></LazyPage> },
           { path: 'mesajlar', element: <LazyPage><AdminContactMessagesPage /></LazyPage> },
           { path: 'sayfalar', element: <LazyPage><AdminPagesPage /></LazyPage> },
+          { path: 'demo-talepleri', element: <LazyPage><AdminDemoRequestsPage /></LazyPage> },
+          { path: 'e-posta', element: <LazyPage><AdminEmailCampaignsPage /></LazyPage> },
           { path: 'coupons/new', element: <LazyPage><AdminCouponFormPage /></LazyPage> },
           { path: 'coupons/:id/edit', element: <LazyPage><AdminCouponFormPage /></LazyPage> },
           { path: 'bh', element: <LazyPage><AdminBhOverviewPage /></LazyPage> },

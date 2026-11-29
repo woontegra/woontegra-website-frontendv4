@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MarketingConsentCheckbox, saveMarketingConsent } from '@/components/public/MarketingConsentCheckbox'
 import { Link } from 'react-router-dom'
 import { Sparkles, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
@@ -44,6 +45,7 @@ export function MkSaasDemoRequestModal({
   const [success, setSuccess] = useState(false)
   const [loginUrl, setLoginUrl] = useState<string | null>(null)
   const [kvkk, setKvkk] = useState(false)
+  const [marketing, setMarketing] = useState(false)
   const turnstile = useDemoTurnstile(open && !success)
 
   useEffect(() => {
@@ -58,6 +60,7 @@ export function MkSaasDemoRequestModal({
     setSuccess(false)
     setLoginUrl(null)
     setKvkk(false)
+    setMarketing(false)
   }, [open, defaultEmail, defaultName, defaultPhone])
 
   useEffect(() => {
@@ -115,6 +118,7 @@ export function MkSaasDemoRequestModal({
         kvkkConsent: true,
         turnstileToken: turnstile.token,
       })
+      saveMarketingConsent(form.email, 'demo_mk', marketing)
       setLoginUrl(result.loginUrl)
       setSuccess(true)
       trackLead({ source: 'mk-saas-demo', product: 'muvekkil-kasa-defteri' })
@@ -270,6 +274,7 @@ export function MkSaasDemoRequestModal({
                   {'’ni okudum. *'}
                 </span>
               </label>
+              <MarketingConsentCheckbox checked={marketing} onChange={setMarketing} disabled={submitting} />
               <div>
                 <div ref={turnstile.hostRef} data-testid="mk-demo-turnstile" />
                 {turnstile.error ? (

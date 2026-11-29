@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { MarketingConsentCheckbox, saveMarketingConsent } from '@/components/public/MarketingConsentCheckbox'
 import { AlertCircle, Check, ChevronDown, Search, Sparkles, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { Input } from '@/components/ui/Input'
@@ -273,6 +274,7 @@ export function BilirkisiDemoRequestModal({
   const [error, setError] = useState<string | null>(null)
   const [demoAlreadyUsed, setDemoAlreadyUsed] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [marketing, setMarketing] = useState(false)
   const [panelLoginUrl, setPanelLoginUrl] = useState(BILIRKISI_HESAP_PANEL_URL)
   const turnstile = useDemoTurnstile(open && !success)
 
@@ -281,6 +283,7 @@ export function BilirkisiDemoRequestModal({
     setError(null)
     setDemoAlreadyUsed(false)
     setSuccess(false)
+    setMarketing(false)
     setForm(emptyForm())
     bilirkisiHesapService
       .getConfig()
@@ -361,6 +364,7 @@ export function BilirkisiDemoRequestModal({
           kvkkConsent: true,
           turnstileToken: turnstile.token,
         })
+        saveMarketingConsent(form.email, 'demo_bh', marketing)
         onDesktopTrialStarted?.(result)
         onClose()
         return
@@ -376,6 +380,7 @@ export function BilirkisiDemoRequestModal({
         kvkkConsent: true,
         turnstileToken: turnstile.token,
       })
+      saveMarketingConsent(form.email, 'demo_bh', marketing)
       setSuccess(true)
     } catch (err) {
       turnstile.reset()
@@ -673,6 +678,8 @@ export function BilirkisiDemoRequestModal({
                   {'’ni okudum. *'}
                 </span>
               </label>
+
+              <MarketingConsentCheckbox checked={marketing} onChange={setMarketing} disabled={submitting} />
 
               <div>
                 <div ref={turnstile.hostRef} data-testid="bh-demo-turnstile" />

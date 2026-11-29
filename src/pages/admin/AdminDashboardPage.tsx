@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -18,6 +18,13 @@ import { LoadingState } from '@/components/ui/LoadingState'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table'
 import { adminOrdersService } from '@/services/adminOrdersService'
+import { adminApi } from '@/api/client'
+import {
+  computePeriodSales,
+  DASHBOARD_PERIODS,
+  periodRange,
+  type DashboardPeriod,
+} from '@/utils/adminDashboardPeriod'
 import { adminLicensesService } from '@/services/adminLicensesService'
 import { adminSaasMembershipsService } from '@/services/adminSaasMembershipsService'
 import { adminDownloadStatsService } from '@/services/adminDownloadStatsService'
@@ -71,10 +78,80 @@ function StatCard({
   return body
 }
 
+/** Dönem grafiği: ciro sütunları, altında ziyaretçi sayısı. Üzerine gelince ayrıntı görünür. */
+function PeriodChart({
+  buckets,
+}: {
+  buckets: { key: string; label: string; revenue: number; orders: number; visitors: number }[]
+}) {
+  const maxRevenue = Math.max(1, ...buckets.map((b) => b.revenue))
+  const maxVisitors = Math.max(1, ...buckets.map((b) => b.visitors))
+  const labelEvery = buckets.length > 16 ? Math.ceil(buckets.length / 8) : 1
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-3 text-[11px] text-slate-500">
+        <span className="flex items-center gap-1">
+          <span className="h-2 w-2 rounded-sm bg-brand-500" /> Ciro
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="h-2 w-2 rounded-sm bg-sky-300" /> Ziyaretçi
+        </span>
+      </div>
+      <div className="flex h-36 items-end gap-[3px]">
+        {buckets.map((b) => (
+          <div
+            key={b.key}
+            className="group relative flex h-full min-w-0 flex-1 items-end gap-px"
+            title={`${b.label}: ${formatMoney(b.revenue)} · ${b.orders} sipariş · ${b.visitors} ziyaretçi`}
+          >
+            <div
+              className="w-1/2 rounded-t-sm bg-brand-500 transition group-hover:bg-brand-600"
+              style={{ height: `${b.revenue ? Math.max(3, (b.revenue / maxRevenue) * 100) : 0}%` }}
+            />
+            <div
+              className="w-1/2 rounded-t-sm bg-sky-300 transition group-hover:bg-sky-400"
+              style={{ height: `${b.visitors ? Math.max(3, (b.visitors / maxVisitors) * 100) : 0}%` }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-[3px] border-t border-slate-200 pt-1">
+        {buckets.map((b, i) => (
+          <span key={b.key} className="min-w-0 flex-1 truncate text-center text-[10px] text-slate-500">
+            {i % labelEvery === 0 ? b.label : ''}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function AdminDashboardPage() {
   const ordersQuery = useQuery({
     queryKey: ['admin', 'orders', 'dashboard'],
     queryFn: () => adminOrdersService.list(),
+    retry: 1,
+  })
+
+  const [period, setPeriod] = useState<DashboardPeriod>('today')
+  const range = useMemo(() => periodRange(period), [period])
+  const periodLabel = DASHBOARD_PERIODS.find((p) => p.id === period)?.short ?? ''
+
+  const visitorsQuery = useQuery({
+    queryKey: ['admin', 'visitor-stats', range.fromKey, range.toKey],
+    queryFn: async () => {
+      const res = await adminApi.get<{
+        data?: {
+          liveVisitors: number
+          rangeVisitors: number
+          rangePageViews: number
+          daily: { day: string; visitors: number; pageViews: number }[]
+        }
+      }>('/admin/visitor-stats', { params: { from: range.fromKey, to: range.toKey } })
+      return res.data?.data ?? null
+    },
+    placeholderData: (prev) => prev,
+    refetchInterval: 30_000,
     retry: 1,
   })
 
@@ -162,6 +239,11 @@ export function AdminDashboardPage() {
     })
   }, [ordersQuery.data, licensesQuery.data, saasMembershipsQuery.data, productsQuery.data, messagesQuery.data, settingsQuery.data])
 
+  const periodSales = useMemo(
+    () => computePeriodSales(ordersQuery.data ?? [], period, range, visitorsQuery.data?.daily ?? []),
+    [ordersQuery.data, period, range, visitorsQuery.data],
+  )
+
   const sifreKasasiDownloadTotal = useMemo(() => {
     const row = (downloadStatsQuery.data ?? []).find(
       (item) => item.productKey === 'sifre-kasasi' || item.slug === 'sifre-kasasi',
@@ -182,10 +264,27 @@ export function AdminDashboardPage() {
         title="Dashboard"
         description="Satış, sipariş, SaaS erişim ve merkezi lisans özetleri."
         actions={
+          <>
+          <div className="flex flex-wrap rounded-md border border-slate-200 bg-white p-0.5" role="group" aria-label="Dönem">
+            {DASHBOARD_PERIODS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPeriod(p.id)}
+                className={cn(
+                  'rounded px-2.5 py-1 text-xs font-semibold transition',
+                  period === p.id ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100',
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
           <Button variant="secondary" size="sm" onClick={refetchAll} disabled={isFetching}>
             <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
             Yenile
           </Button>
+          </>
         }
       />
 
@@ -201,18 +300,24 @@ export function AdminDashboardPage() {
       {!loading && dashboard ? (
         <>
           {/* Summary cards */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-12">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
             <StatCard
-              label="Bugünkü ciro"
-              value={formatMoney(dashboard.todayRevenue, dashboard.todayCurrency)}
-              href="/admin/orders"
+              label="Şu an sitede"
+              value={visitorsQuery.data ? String(visitorsQuery.data.liveVisitors) : '—'}
+              highlight={(visitorsQuery.data?.liveVisitors ?? 0) > 0}
             />
             <StatCard
-              label="Bu ay ciro"
-              value={formatMoney(dashboard.baseStats.monthlyRevenue, dashboard.baseStats.monthlyCurrency)}
-              href="/admin/orders"
+              label={`Ziyaretçi · ${periodLabel}`}
+              value={visitorsQuery.data ? visitorsQuery.data.rangeVisitors.toLocaleString('tr-TR') : '—'}
             />
-            <StatCard label="Toplam sipariş" value={String(dashboard.baseStats.totalOrders)} href="/admin/orders" />
+            <StatCard
+              label={`Sayfa görüntüleme · ${periodLabel}`}
+              value={visitorsQuery.data ? visitorsQuery.data.rangePageViews.toLocaleString('tr-TR') : '—'}
+            />
+            <StatCard label={`Ciro · ${periodLabel}`} value={formatMoney(periodSales.revenue)} href="/admin/orders" />
+            <StatCard label={`Sipariş · ${periodLabel}`} value={String(periodSales.orders)} href="/admin/orders" />
+            <StatCard label={`Ödenen · ${periodLabel}`} value={String(periodSales.paidOrders)} href="/admin/orders" />
+            <StatCard label={`Ort. sipariş · ${periodLabel}`} value={formatMoney(periodSales.avgOrder)} />
             <StatCard
               label="Bekleyen ödeme"
               value={String(dashboard.baseStats.pendingPayment)}
@@ -223,7 +328,6 @@ export function AdminDashboardPage() {
               value={String(dashboard.baseStats.bankTransferPending)}
               href="/admin/payments"
             />
-            <StatCard label="Ödenen sipariş" value={String(dashboard.baseStats.paidOrders)} href="/admin/orders" />
             <StatCard
               label="Aktif SaaS aboneliği"
               value={String(dashboard.activeSaasMemberships)}
@@ -233,11 +337,6 @@ export function AdminDashboardPage() {
               label="7 günde bitecek abonelik"
               value={String(dashboard.expiringSoonSaasMemberships)}
               href="/admin/saas-subscriptions"
-            />
-            <StatCard
-              label="Şifre Kasası indirme"
-              value={downloadStatsQuery.isError ? '—' : String(sifreKasasiDownloadTotal.toLocaleString('tr-TR'))}
-              href="/admin/download-stats"
             />
             <StatCard
               label="Toplam müşteri"
@@ -253,6 +352,11 @@ export function AdminDashboardPage() {
               label="Okunmamış talepler"
               value={String(dashboard.unreadMessages)}
               highlight={dashboard.unreadMessages > 0}
+            />
+            <StatCard
+              label="Şifre Kasası indirme"
+              value={downloadStatsQuery.isError ? '—' : String(sifreKasasiDownloadTotal.toLocaleString('tr-TR'))}
+              href="/admin/download-stats"
             />
           </div>
 
@@ -460,57 +564,38 @@ export function AdminDashboardPage() {
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-brand-600" />
                   <div>
-                    <h2 className="text-sm font-semibold text-slate-900">Satış özeti</h2>
-                    <p className="text-xs text-slate-500">Son 7 gün performansı</p>
+                    <h2 className="text-sm font-semibold text-slate-900">Satış ve ziyaretçi</h2>
+                    <p className="text-xs text-slate-500">
+                      {DASHBOARD_PERIODS.find((p) => p.id === period)?.label}
+                      {periodSales.granularity === 'week' ? ' · haftalık' : periodSales.granularity === 'month' ? ' · aylık' : periodSales.granularity === 'day' ? ' · günlük' : ''}
+                    </p>
                   </div>
                 </div>
 
                 {ordersQuery.isError ? <SectionError label="Satış verisi" /> : null}
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-lg bg-slate-50 px-3 py-2">
-                    <p className="text-xs text-slate-500">Bu ay toplam ciro</p>
-                    <p className="text-lg font-semibold">
-                      {formatMoney(dashboard.baseStats.monthlyRevenue, dashboard.baseStats.monthlyCurrency)}
-                    </p>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-md bg-slate-50 px-2.5 py-1.5">
+                    <p className="text-[11px] text-slate-500">Ciro</p>
+                    <p className="text-base font-semibold">{formatMoney(periodSales.revenue)}</p>
                   </div>
-                  <div className="rounded-lg bg-slate-50 px-3 py-2">
-                    <p className="text-xs text-slate-500">Ortalama sipariş tutarı</p>
-                    <p className="text-lg font-semibold">
-                      {formatMoney(dashboard.avgOrderValue, dashboard.avgOrderCurrency)}
+                  <div className="rounded-md bg-slate-50 px-2.5 py-1.5">
+                    <p className="text-[11px] text-slate-500">Ödenen sipariş</p>
+                    <p className="text-base font-semibold">{periodSales.paidOrders}</p>
+                  </div>
+                  <div className="rounded-md bg-slate-50 px-2.5 py-1.5">
+                    <p className="text-[11px] text-slate-500">Ziyaretçi</p>
+                    <p className="text-base font-semibold">
+                      {visitorsQuery.data ? visitorsQuery.data.rangeVisitors.toLocaleString('tr-TR') : '—'}
                     </p>
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                  <Table>
-                    <THead>
-                      <TR>
-                        <TH>Gün</TH>
-                        <TH>Ciro</TH>
-                        <TH>Sipariş</TH>
-                        <TH className="w-32">Grafik</TH>
-                      </TR>
-                    </THead>
-                    <TBody>
-                      {dashboard.last7Days.map((day) => (
-                        <TR key={day.dateKey}>
-                          <TD className="whitespace-nowrap text-sm">{day.label}</TD>
-                          <TD className="whitespace-nowrap text-sm">{formatMoney(day.revenue, day.currency)}</TD>
-                          <TD className="text-sm">{day.orderCount}</TD>
-                          <TD>
-                            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                              <div
-                                className="h-full rounded-full bg-brand-500"
-                                style={{ width: `${Math.round((day.revenue / dashboard.maxDayRevenue) * 100)}%` }}
-                              />
-                            </div>
-                          </TD>
-                        </TR>
-                      ))}
-                    </TBody>
-                  </Table>
-                </div>
+                {periodSales.granularity === 'single' ? (
+                  <p className="text-xs text-slate-500">Günlük grafik için 7 gün veya daha uzun bir dönem seçin.</p>
+                ) : (
+                  <PeriodChart buckets={periodSales.buckets} />
+                )}
               </CardBody>
             </Card>
 
@@ -520,7 +605,7 @@ export function AdminDashboardPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900">Ürün performansı</h2>
-                    <p className="text-xs text-slate-500">Satış adedi ve ciro (siparişlerden)</p>
+                    <p className="text-xs text-slate-500">Ödenen siparişler · {periodLabel}</p>
                   </div>
                   <Link to="/admin/products" className="text-xs font-medium text-brand-600 hover:underline">
                     Ürünler
@@ -550,18 +635,18 @@ export function AdminDashboardPage() {
                       </TR>
                     </THead>
                     <TBody>
-                      {dashboard.topProducts.length === 0 ? (
+                      {periodSales.products.length === 0 ? (
                         <TR>
                           <TD colSpan={3} className="text-center text-sm text-slate-500">
-                            Ödenmiş sipariş verisi yok.
+                            Bu dönemde ödenmiş sipariş yok.
                           </TD>
                         </TR>
                       ) : (
-                        dashboard.topProducts.map((p) => (
+                        periodSales.products.map((p) => (
                           <TR key={p.name}>
                             <TD className="max-w-[12rem] truncate">{p.name}</TD>
                             <TD>{p.quantity}</TD>
-                            <TD className="whitespace-nowrap">{formatMoney(p.revenue, p.currency)}</TD>
+                            <TD className="whitespace-nowrap">{formatMoney(p.revenue)}</TD>
                           </TR>
                         ))
                       )}

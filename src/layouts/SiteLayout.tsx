@@ -9,6 +9,7 @@ import { CampaignAnnouncementBar } from '@/components/public/CampaignAnnouncemen
 import { CookieConsentBanner } from '@/components/cookie/CookieConsentBanner'
 import { QuickContactDock } from '@/components/public/QuickContactDock'
 import { SiteFaviconEffect } from '@/hooks/usePublicSiteSettings'
+import { useSiteVisitTracking } from '@/hooks/useSiteVisitTracking'
 import { TrackingScripts } from '@/integrations/TrackingScripts'
 import { campaignsService } from '@/services/campaignsService'
 import { PRERENDER_SHELL_CLASS_INVENTORY } from '@/prerender/shellClassInventory'
@@ -19,6 +20,7 @@ void _prerenderShellCssAnchor
 
 export function SiteLayout() {
   const location = useLocation()
+  useSiteVisitTracking(location.pathname)
   useLayoutEffect(() => {
     if (location.pathname !== '/') releasePrerenderHold()
   }, [location.pathname])

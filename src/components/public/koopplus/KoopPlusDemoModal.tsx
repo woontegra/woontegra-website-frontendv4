@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { MarketingConsentCheckbox, saveMarketingConsent } from '@/components/public/MarketingConsentCheckbox'
 import { createPortal } from 'react-dom'
 import {
   Building2,
@@ -175,6 +176,7 @@ export function KoopPlusDemoModal({ open, onClose, screenshotUrl = null, screens
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [successEmail, setSuccessEmail] = useState<string | null>(null)
+  const [marketing, setMarketing] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
   const [turnstileError, setTurnstileError] = useState<string | null>(null)
   const turnstileHostRef = useRef<HTMLDivElement | null>(null)
@@ -187,6 +189,7 @@ export function KoopPlusDemoModal({ open, onClose, screenshotUrl = null, screens
     setForm(emptyForm())
     setError(null)
     setSuccessEmail(null)
+    setMarketing(false)
     setTurnstileToken('')
     setTurnstileError(null)
     setSubmitting(false)
@@ -303,6 +306,7 @@ export function KoopPlusDemoModal({ open, onClose, screenshotUrl = null, screens
         kvkkConsentVersion: KOOPPLUS_KVKK_CONSENT_VERSION,
         turnstileToken,
       })
+      saveMarketingConsent(email, 'demo_koopplus', marketing)
       setSuccessEmail(email)
     } catch (err) {
       const mapped = mapKoopPlusDemoError(err)
@@ -535,6 +539,8 @@ export function KoopPlusDemoModal({ open, onClose, screenshotUrl = null, screens
                   ’ni okudum ve kişisel verilerimin işlenmesini kabul ediyorum. *
                 </span>
               </label>
+
+              <MarketingConsentCheckbox className="mt-3" checked={marketing} onChange={setMarketing} />
 
               <div className="mt-5 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-relaxed text-sky-900">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" aria-hidden />

@@ -51,6 +51,8 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/payments', label: 'Ödemeler', badgeKey: 'paymentsPending' },
       { to: '/admin/customers', label: 'Müşteriler' },
       { to: '/admin/mesajlar', label: 'Mesajlar' },
+      { to: '/admin/demo-talepleri', label: 'Demo Talepleri' },
+      { to: '/admin/e-posta', label: 'E-posta Kampanyaları' },
     ],
   },
   {
@@ -84,7 +86,6 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/bh/fiyatlandirma', label: 'Fiyatlandırma' },
       { to: '/admin/bh/kampanyalar', label: 'Kampanyalar' },
       { to: '/admin/bh/baro-performansi', label: 'Baro Performansı' },
-      { to: '/admin/bh/demo-talepleri', label: 'Demo Talepleri' },
       { to: '/admin/bh/siparisler', label: 'Siparişler' },
       { to: '/admin/bh/havale', label: 'Havale Ödemeleri' },
       { to: '/admin/bh/sozlesme-arsivi', label: 'Sözleşme Arşivi' },

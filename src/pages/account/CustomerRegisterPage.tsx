@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { MARKETING_CONSENT_TEXT, saveMarketingConsent } from '@/components/public/MarketingConsentCheckbox'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { CustomerAuthShell } from '@/components/account/CustomerAuthShell'
 import { Input } from '@/components/ui/Input'
@@ -94,6 +95,7 @@ export function CustomerRegisterPage() {
         password,
         phone: phone.trim() || undefined,
       })
+      saveMarketingConsent(email, 'register', marketing)
       trackSignUp({ method: 'email' })
       navigate(ret, { replace: true })
     } catch (err) {
@@ -143,11 +145,8 @@ export function CustomerRegisterPage() {
         </label>
         <label className="flex cursor-pointer items-start gap-2 text-sm text-slate-600">
           <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 rounded border-slate-300" />
-          <span>Kampanya ve ürün duyurularını e-posta ile almak istiyorum. (Opsiyonel)</span>
+          <span>{MARKETING_CONSENT_TEXT} (İsteğe bağlı)</span>
         </label>
-        {marketing ? (
-          <p className="text-xs text-slate-500">Ticari ileti tercihiniz profilinizde saklanır; backend entegrasyonu sonraki aşamada eklenecektir.</p>
-        ) : null}
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? 'Kayıt oluşturuluyor…' : 'Hesap oluştur'}
         </Button>

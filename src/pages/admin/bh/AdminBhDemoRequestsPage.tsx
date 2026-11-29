@@ -105,7 +105,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function AdminBhDemoRequestsPage() {
+export function AdminBhDemoRequestsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [q, setQ] = useState('')
   const [selected, setSelected] = useState<BhDemoRequest | null>(null)
   const [page, setPage] = useAdminPage()
@@ -122,7 +122,8 @@ export function AdminBhDemoRequestsPage() {
   return (
     <div className="w-full min-w-0 space-y-6">
       <PageHeader
-        title="Bilirkişi Hesap — Demo Talepleri"
+        className={embedded ? 'mb-2' : undefined}
+        title={embedded ? 'Bilirkişi Hesap' : 'Bilirkişi Hesap — Demo Talepleri'}
         description="Gelen demo taleplerini görüntüleyin."
         actions={
           <Button variant="secondary" size="sm" onClick={() => void refetch()} disabled={isFetching}>
