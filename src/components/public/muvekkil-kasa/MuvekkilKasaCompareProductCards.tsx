@@ -25,7 +25,7 @@ import {
 } from '@/components/public/muvekkil-kasa/comparePageUtils'
 import { getMuvekkilKasaDesktopTrialDownload } from '@/lib/muvekkilKasaDesktopProduct'
 import { getMuvekkilKasaMacosTrialDownload } from '@/lib/muvekkilKasaDesktopPlatform'
-import { MK_COMPARE_CARD_MACOS_ID, MK_LAUNCH_PRICE_LABEL } from '@/components/public/muvekkil-kasa/mkComparePlatform'
+import { MK_COMPARE_CARD_MACOS_ID } from '@/components/public/muvekkil-kasa/mkComparePlatform'
 
 type Query = UseQueryResult<PublicProductDetail, Error>
 
@@ -39,17 +39,6 @@ function strikePriceFor(product: PublicProductDetail): number | null {
 
 /** İş ortağı (/r/:code) vurgusu: bağlantının hedef ürünü mü. ?surum= tek başına vurgu üretmez. */
 export type ReferralCardFocus = 'target' | 'none'
-
-function LaunchPriceLabel() {
-  return (
-    <span
-      className="mb-2 inline-flex w-fit items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-800"
-      data-launch-price-label
-    >
-      {MK_LAUNCH_PRICE_LABEL}
-    </span>
-  )
-}
 
 function ReferralProductBadge({ tone }: { tone: 'emerald' | 'sky' }) {
   return (
@@ -238,7 +227,6 @@ export function DesktopCard({
       <div className="mt-5">
         {hasPrice ? (
           <div>
-            <LaunchPriceLabel />
             {campaignBadge ? (
               <span className="mb-2 inline-flex rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
                 {campaignBadge}
@@ -365,7 +353,6 @@ export function SaasCard({
       <div className="mt-5">
         {hasPrice ? (
           <div>
-            <LaunchPriceLabel />
             {campaignBadge ? (
               <span className="mb-2 inline-flex rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
                 {campaignBadge}
