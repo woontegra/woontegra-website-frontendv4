@@ -24,7 +24,7 @@ import { BUILDER_MENU_BH_MODULES } from '@/builder/data/bhModuleBuilderMenu'
  * App Store onaylanınca BH_APP_STORE_URL'ye linki yazmak yeterlidir.
  */
 export const BH_GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.woontegra.bilirkisihesap&hl=tr'
-export const BH_APP_STORE_URL = ''
+export const BH_APP_STORE_URL = 'https://apps.apple.com/tr/app/bilirki%C5%9Fi-hesap/id6839523821?l=tr'
 
 function GooglePlayIcon() {
   return (
@@ -225,8 +225,8 @@ const FAQ = [
     a: 'Hayır. Mobil uygulama aboneliğe dahildir; web hesabınızla giriş yaparsınız.',
   },
   {
-    q: 'iPhone uygulaması ne zaman çıkacak?',
-    a: 'iPhone uygulaması App Store onay sürecindedir. Onaylandığında bu sayfadan duyuracağız.',
+    q: 'iPhone uygulaması var mı?',
+    a: 'Evet. Bilirkişi Hesap iPhone uygulamasını App Store\'dan, Android uygulamasını Google Play\'den indirebilirsiniz. Web hesabınızla giriş yaparsınız.',
   },
   {
     q: 'Hesaplamalarım nerede saklanır?',
