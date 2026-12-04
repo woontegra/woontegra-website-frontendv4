@@ -172,8 +172,14 @@ function HeroVideoMedia({
       {showVideo ? (
         <video
           ref={videoRef}
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="hero-bg-video pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
           src={videoSrc}
+          controls={false}
+          disablePictureInPicture
+          disableRemotePlayback
+          controlsList="nodownload nofullscreen noremoteplayback"
+          tabIndex={-1}
+          aria-hidden
           poster={posterSrc || undefined}
           muted={muted}
           loop={loop}
@@ -186,8 +192,14 @@ function HeroVideoMedia({
       {showMobileVideo ? (
         <video
           ref={videoRef}
-          className="relative block h-auto w-full max-w-full"
+          className="hero-bg-video pointer-events-none relative block h-auto w-full max-w-full"
           src={mobileVideoSrc}
+          controls={false}
+          disablePictureInPicture
+          disableRemotePlayback
+          controlsList="nodownload nofullscreen noremoteplayback"
+          tabIndex={-1}
+          aria-hidden
           poster={phoneStill || undefined}
           muted={muted}
           loop={loop}
