@@ -91,6 +91,7 @@ function heroAboutImageClass(naturalMobile: boolean): string {
 
 function HeroVideoMedia({
   videoSrc,
+  mobileVideoSrc,
   posterSrc,
   mobileImageSrc,
   fit,
@@ -99,6 +100,7 @@ function HeroVideoMedia({
   autoPlay,
 }: {
   videoSrc: string
+  mobileVideoSrc: string
   posterSrc: string
   mobileImageSrc: string
   fit: 'cover' | 'contain'
@@ -112,9 +114,12 @@ function HeroVideoMedia({
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches,
   )
 
+  /** Bilgisayar/tablette yatay video, telefonda (varsa) dik video oynar. */
+  const activeVideoSrc = wide ? videoSrc : mobileVideoSrc
+
   useEffect(() => {
     setFailed(false)
-  }, [videoSrc])
+  }, [activeVideoSrc])
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 640px)')
@@ -126,7 +131,7 @@ function HeroVideoMedia({
 
   useEffect(() => {
     const el = videoRef.current
-    if (!el || !videoSrc || !autoPlay || !wide || failed) return
+    if (!el || !activeVideoSrc || !autoPlay || failed) return
     let cancelled = false
     const start = () => {
       if (cancelled) return
@@ -140,20 +145,21 @@ function HeroVideoMedia({
       cancelled = true
       el.removeEventListener('loadeddata', start)
     }
-  }, [videoSrc, autoPlay, wide, failed])
+  }, [activeVideoSrc, autoPlay, failed])
 
   const phoneStill = mobileImageSrc || posterSrc
-  if (!videoSrc && !phoneStill) return null
+  if (!videoSrc && !mobileVideoSrc && !phoneStill) return null
 
   const fitClass = fit === 'contain' ? 'object-contain object-center' : 'object-cover object-center'
   const showVideo = Boolean(videoSrc) && wide && !failed
-  const showFullMobileImage = !wide && Boolean(mobileImageSrc)
+  const showMobileVideo = !wide && Boolean(mobileVideoSrc) && !failed
+  const showFullMobileImage = !wide && !showMobileVideo && Boolean(mobileImageSrc)
 
   return (
     <>
       {showFullMobileImage ? (
         <img src={mobileImageSrc} alt="" className="relative block h-auto w-full max-w-full" />
-      ) : !wide && posterSrc ? (
+      ) : !wide && !showMobileVideo && posterSrc ? (
         <img src={posterSrc} alt="" className={cn('absolute inset-0 h-full w-full', fitClass)} />
       ) : null}
       {wide && posterSrc && !showVideo ? (
@@ -165,6 +171,19 @@ function HeroVideoMedia({
           className="absolute inset-0 h-full w-full object-cover object-center"
           src={videoSrc}
           poster={posterSrc || undefined}
+          muted={muted}
+          loop={loop}
+          autoPlay={autoPlay}
+          playsInline
+          onError={() => setFailed(true)}
+        />
+      ) : null}
+      {showMobileVideo ? (
+        <video
+          ref={videoRef}
+          className="relative block h-auto w-full max-w-full"
+          src={mobileVideoSrc}
+          poster={phoneStill || undefined}
           muted={muted}
           loop={loop}
           autoPlay={autoPlay}
@@ -236,6 +255,11 @@ export function HeroBlockRenderer({ block, mode = 'public' }: BlockRendererProps
 
   const videoUrlRaw = settings.video?.videoUrl?.trim() ?? ''
   const posterRaw = settings.video?.posterUrl?.trim() ?? ''
+  const mobileVideoRaw = settings.video?.mobileVideoUrl?.trim() ?? ''
+  const playableMobileVideoSrc =
+    settings.mode === 'video' && mobileVideoRaw && heroVideoUrlProblem(mobileVideoRaw) == null
+      ? resolveMediaUrl(mobileVideoRaw)
+      : ''
   const videoProblem = settings.mode === 'video' ? heroVideoUrlProblem(videoUrlRaw) : null
   const playableVideoSrc =
     settings.mode === 'video' && videoProblem == null && videoUrlRaw ? resolveMediaUrl(videoUrlRaw) : ''
@@ -626,6 +650,7 @@ export function HeroBlockRenderer({ block, mode = 'public' }: BlockRendererProps
     >
       <HeroVideoMedia
         videoSrc={playableVideoSrc}
+        mobileVideoSrc={playableMobileVideoSrc}
         posterSrc={posterSrc}
         mobileImageSrc={mobileImageSrc}
         fit={heroVideoMobileFit(settings)}

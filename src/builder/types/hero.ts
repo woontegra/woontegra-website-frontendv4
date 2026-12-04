@@ -46,6 +46,8 @@ export type HeroGradientStyle = {
 
 export type HeroVideoSettings = {
   videoUrl?: string
+  /** Telefonda oynayan dik video. Boşsa telefonda mobil görsel gösterilir. */
+  mobileVideoUrl?: string
   posterUrl?: string
   muted?: boolean
   loop?: boolean

@@ -550,6 +550,7 @@ function VideoFields({
 }) {
   const video = block.settings.video ?? {}
   const videoProblem = heroVideoUrlProblem(video.videoUrl)
+  const mobileVideoProblem = video.mobileVideoUrl?.trim() ? heroVideoUrlProblem(video.mobileVideoUrl) : null
   const setVideo = (patch: Partial<typeof video>) =>
     onChange({ ...block, settings: { ...block.settings, video: { ...video, ...patch } } })
 
@@ -564,6 +565,15 @@ function VideoFields({
       {videoProblem ? (
         <p className="text-[11px] leading-relaxed text-amber-700">{heroVideoUrlMessage(videoProblem)}</p>
       ) : null}
+      <VideoUrlField
+        label="Mobil video (dik)"
+        hint="Telefonda oynayan dik video (MP4/WebM, mümkünse 5 MB altı). Boş bırakırsanız telefonda mobil görsel gösterilir."
+        value={video.mobileVideoUrl ?? ''}
+        onChange={(mobileVideoUrl) => setVideo({ mobileVideoUrl })}
+      />
+      {mobileVideoProblem ? (
+        <p className="text-[11px] leading-relaxed text-amber-700">{heroVideoUrlMessage(mobileVideoProblem)}</p>
+      ) : null}
       <ImageUrlField
         label="Poster görsel"
         hint="Video yüklenene kadar veya hata durumunda gösterilir."
@@ -573,7 +583,7 @@ function VideoFields({
       />
       <ImageUrlField
         label="Mobil görsel"
-        hint="Telefon ekranlarında video yerine gösterilecek görsel."
+        hint="Telefonda mobil video yoksa bu görsel gösterilir; mobil video varsa video yüklenene kadar görünür."
         uploadFolder="hero"
         value={block.settings.mobileImage?.url ?? ''}
         onChange={(url) =>
