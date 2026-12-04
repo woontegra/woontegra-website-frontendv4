@@ -110,6 +110,7 @@ function HeroVideoMedia({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [failed, setFailed] = useState(false)
+  const [playing, setPlaying] = useState(false)
   const [wide, setWide] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches,
   )
@@ -119,6 +120,7 @@ function HeroVideoMedia({
 
   useEffect(() => {
     setFailed(false)
+    setPlaying(false)
   }, [activeVideoSrc])
 
   useEffect(() => {
@@ -154,6 +156,8 @@ function HeroVideoMedia({
   const showVideo = Boolean(videoSrc) && wide && !failed
   const showMobileVideo = !wide && Boolean(mobileVideoSrc) && !failed
   const showFullMobileImage = !wide && !showMobileVideo && Boolean(mobileImageSrc)
+  /** Video oynamaya başlayana kadar ortada dönen yükleniyor işareti. */
+  const showSpinner = autoPlay && (showVideo || showMobileVideo) && !playing
 
   return (
     <>
@@ -175,6 +179,7 @@ function HeroVideoMedia({
           loop={loop}
           autoPlay={autoPlay}
           playsInline
+          onPlaying={() => setPlaying(true)}
           onError={() => setFailed(true)}
         />
       ) : null}
@@ -188,8 +193,14 @@ function HeroVideoMedia({
           loop={loop}
           autoPlay={autoPlay}
           playsInline
+          onPlaying={() => setPlaying(true)}
           onError={() => setFailed(true)}
         />
+      ) : null}
+      {showSpinner ? (
+        <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center" aria-hidden>
+          <span className="block h-10 w-10 animate-spin rounded-full border-4 border-white/20 border-t-white" />
+        </div>
       ) : null}
     </>
   )

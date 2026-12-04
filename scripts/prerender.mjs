@@ -933,13 +933,20 @@ function renderBody(model) {
         {
           className: 'woontegra-boot-hero relative w-full overflow-hidden bg-slate-900',
         },
-        h('div', {
-          className:
-            'relative w-full overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-green-900 aspect-[3/1] max-[640px]:aspect-[9/16]',
-        }),
         h(
           'div',
-          { className: 'pointer-events-none absolute inset-0 z-[2]' },
+          {
+            className: 'relative w-full overflow-hidden bg-slate-900 aspect-[3/1] max-[640px]:aspect-[9/16]',
+          },
+          h(
+            'div',
+            { className: 'woontegra-boot-spinner-wrap' },
+            h('span', { className: 'woontegra-boot-spinner', 'aria-hidden': 'true' }),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'woontegra-boot-sr' },
           h(
             'div',
             { className: 'mx-auto flex h-full w-full max-w-7xl flex-col justify-center px-4 py-8 text-white sm:py-16' },
