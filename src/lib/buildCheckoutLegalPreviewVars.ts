@@ -51,7 +51,7 @@ export function buildCheckoutLegalProductListHtml(merged: MergedCartRow[]): stri
         )
       } else {
         lines.push(
-          row('Plan', 'Ömür Boyu Lisans'),
+          row('Plan', 'Yıllık Lisans (1 yıl)'),
           row('Adet', single ? '1 lisans' : `${m.quantity} adet`),
           row('Toplam bedel', price),
         )
