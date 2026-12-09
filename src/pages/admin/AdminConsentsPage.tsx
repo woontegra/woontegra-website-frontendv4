@@ -28,6 +28,30 @@ type ConsentRecord = {
 
 type Filter = 'granted' | 'revoked' | 'all'
 
+type Donem = 'bugun' | 'dun' | '7' | '30' | 'tumu'
+
+const DONEMLER: [Donem, string][] = [
+  ['bugun', 'Bugün'],
+  ['dun', 'Dün'],
+  ['7', 'Son 7 gün'],
+  ['30', 'Son 30 gün'],
+  ['tumu', 'Tüm zamanlar'],
+]
+
+/** Onay tarihi seçilen döneme giriyor mu (bilgisayarın yerel saatine göre gün başı). */
+function donemde(tarih: string | null, donem: Donem): boolean {
+  if (donem === 'tumu') return true
+  if (!tarih) return false
+  const t = new Date(tarih).getTime()
+  const bugun = new Date()
+  bugun.setHours(0, 0, 0, 0)
+  const gun = 24 * 60 * 60 * 1000
+  const b = bugun.getTime()
+  if (donem === 'bugun') return t >= b
+  if (donem === 'dun') return t >= b - gun && t < b
+  return t >= b - (Number(donem) - 1) * gun
+}
+
 function csvHucre(v: string): string {
   return /[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
 }
@@ -67,10 +91,12 @@ export function AdminConsentsPage() {
   })
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('granted')
+  const [donem, setDonem] = useState<Donem>('tumu')
   const [acik, setAcik] = useState<string | null>(null)
   const [page, setPage] = useAdminPage()
 
-  const all = query.data ?? []
+  const tumKayitlar = query.data ?? []
+  const all = useMemo(() => tumKayitlar.filter((r) => donemde(r.grantedAt, donem)), [tumKayitlar, donem])
   const rows = useMemo(() => {
     const term = q.trim().toLocaleLowerCase('tr-TR')
     return all.filter(
@@ -82,7 +108,7 @@ export function AdminConsentsPage() {
           r.phone.replace(/\D/g, '').includes(term.replace(/\D/g, '') || '§')),
     )
   }, [all, q, filter])
-  useEffect(() => setPage(1), [q, filter, setPage])
+  useEffect(() => setPage(1), [q, filter, donem, setPage])
 
   return (
     <div>
@@ -103,6 +129,14 @@ export function AdminConsentsPage() {
       ) : (
         <Card>
           <CardBody className="space-y-3 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-xs font-medium text-slate-500">Onay tarihi:</span>
+              {DONEMLER.map(([id, label]) => (
+                <Button key={id} size="sm" variant={donem === id ? 'primary' : 'secondary'} onClick={() => setDonem(id)}>
+                  {label}
+                </Button>
+              ))}
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <input
                 className="h-9 w-full max-w-xs rounded-lg border border-slate-300 px-3 text-sm focus:border-brand-500 focus:outline-none"
