@@ -188,6 +188,9 @@ const AdminCampaignListPage = lazy(() =>
 const AdminCampaignFormPage = lazy(() =>
   import('@/pages/admin/AdminCampaignFormPage').then((m) => ({ default: m.AdminCampaignFormPage })),
 )
+const AdminConsentsPage = lazy(() =>
+  import('@/pages/admin/AdminConsentsPage').then((m) => ({ default: m.AdminConsentsPage })),
+)
 const AdminEmailCampaignsPage = lazy(() =>
   import('@/pages/admin/AdminEmailCampaignsPage').then((m) => ({ default: m.AdminEmailCampaignsPage })),
 )
@@ -549,6 +552,7 @@ export const router = createBrowserRouter([
           { path: 'sayfalar', element: <LazyPage><AdminPagesPage /></LazyPage> },
           { path: 'demo-talepleri', element: <LazyPage><AdminDemoRequestsPage /></LazyPage> },
           { path: 'e-posta', element: <LazyPage><AdminEmailCampaignsPage /></LazyPage> },
+          { path: 'ileti-onaylari', element: <LazyPage><AdminConsentsPage /></LazyPage> },
           { path: 'coupons/new', element: <LazyPage><AdminCouponFormPage /></LazyPage> },
           { path: 'coupons/:id/edit', element: <LazyPage><AdminCouponFormPage /></LazyPage> },
           { path: 'bh', element: <LazyPage><AdminBhOverviewPage /></LazyPage> },

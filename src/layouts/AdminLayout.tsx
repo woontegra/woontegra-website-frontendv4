@@ -53,6 +53,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/mesajlar', label: 'Mesajlar' },
       { to: '/admin/demo-talepleri', label: 'Demo Talepleri' },
       { to: '/admin/e-posta', label: 'E-posta Kampanyaları' },
+      { to: '/admin/ileti-onaylari', label: 'İleti Onayları' },
     ],
   },
   {
