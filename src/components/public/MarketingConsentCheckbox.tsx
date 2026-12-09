@@ -23,7 +23,7 @@ type Props = {
 
 export function MarketingConsentCheckbox({ checked, onChange, disabled, className }: Props) {
   return (
-    <label className={`flex cursor-pointer items-start gap-3 text-sm text-slate-700 ${className ?? ''}`}>
+    <label className={`flex cursor-pointer items-start gap-3 text-xs italic leading-snug text-slate-600 ${className ?? ''}`}>
       <input
         type="checkbox"
         checked={checked}
