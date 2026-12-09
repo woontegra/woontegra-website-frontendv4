@@ -1,8 +1,8 @@
 import { publicApi } from '@/api/client'
 
-/** Kampanya e-postası izni metni (izin kaydına bu metin aynen yazılır). */
+/** Ticari elektronik ileti onay metni (6563 s. Kanun; izin kaydına bu metin aynen yazılır). */
 export const MARKETING_CONSENT_TEXT =
-  "Woontegra'dan indirim kodları, kampanyalar, yeni ürün ve özellik duyuruları e-postayla gönderilsin. (Demonuz bitmeden size özel %20 indirim kodu da bu yolla gelir.)"
+  "Woontegra'nın ürün ve hizmetlerine ilişkin kampanya, indirim, tanıtım ve duyurular için tarafıma telefonla arama, SMS ve e-posta yoluyla ticari elektronik ileti gönderilmesine onay veriyorum. Bu onayı dilediğim zaman ücretsiz ve gerekçe göstermeden geri alabilirim. (Demonuz bitmeden size özel %20 indirim kodu da bu yolla gelir.)"
 
 /** İzin verildiyse kaydeder. Hata olursa sessizce geçer; asıl işlemi bozmaz. */
 export function saveMarketingConsent(email: string, source: string, granted: boolean): void {
