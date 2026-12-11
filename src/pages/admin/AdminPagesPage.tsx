@@ -10,6 +10,16 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingState } from '@/components/ui/LoadingState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { cn } from '@/lib/cn'
+import { AVUKAT_SITELERI_PATH } from '@/data/avukatSiteleriProduct'
+import {
+  AVUKAT_PACKAGE_LABELS,
+  AVUKAT_PRICES_KEY,
+  DEFAULT_AVUKAT_PRICES,
+  formatAvukatTl,
+  normalizeAvukatPrices,
+  type AvukatPackageId,
+  type AvukatPrices,
+} from '@/data/avukatSiteleriPrices'
 import { legalTypeToPublicHref } from '@/lib/legalSlugs'
 import { pageContentService } from '@/services/pageContentService'
 import { useToastStore } from '@/store/toastStore'
@@ -61,7 +71,7 @@ function rowsFor(text: string, min = 3, max = 18): number {
   return Math.min(max, Math.max(min, lines + 1))
 }
 
-type Tab = 'legal' | 'contracts' | 'pages'
+type Tab = 'legal' | 'contracts' | 'pages' | 'avukat'
 
 const TABS: { id: Tab; label: string; description: string }[] = [
   { id: 'legal', label: 'Yasal sayfalar', description: 'KVKK, Gizlilik, Çerez ve diğer yasal sayfalar.' },
@@ -71,6 +81,11 @@ const TABS: { id: Tab; label: string; description: string }[] = [
     description: 'Satın alırken onaylanan Mesafeli Satış, Ön Bilgilendirme ve diğer sözleşmeler.',
   },
   { id: 'pages', label: 'Diğer sayfalar', description: 'Hakkımızda, Ana Sayfa, İletişim gibi sayfaların yazıları.' },
+  {
+    id: 'avukat',
+    label: 'Avukat Siteleri fiyatları',
+    description: 'Avukat Siteleri sayfasındaki paket fiyatları (KDV dahil). Kaydettiğiniz anda sitede görünür.',
+  },
 ]
 
 export function AdminPagesPage() {
@@ -92,6 +107,7 @@ export function AdminPagesPage() {
       {tab === 'legal' ? <LegalPagesEditor /> : null}
       {tab === 'contracts' ? <ContractsEditor /> : null}
       {tab === 'pages' ? <OtherPagesEditor /> : null}
+      {tab === 'avukat' ? <AvukatPricesEditor /> : null}
     </div>
   )
 }
@@ -950,5 +966,112 @@ function OtherPagesEditor() {
         />
       ) : null}
     </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 4) Avukat Siteleri fiyatları                                                */
+/* -------------------------------------------------------------------------- */
+
+function AvukatPricesEditor() {
+  const toast = useToastStore((s) => s.show)
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey: ['page-content', AVUKAT_PRICES_KEY],
+    queryFn: async () => normalizeAvukatPrices(await pageContentService.getRawByKey(AVUKAT_PRICES_KEY)),
+  })
+  const [draft, setDraft] = useState<Record<AvukatPackageId, { setup: string; yearly: string }> | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!query.data) return
+    const d = {} as Record<AvukatPackageId, { setup: string; yearly: string }>
+    for (const id of Object.keys(query.data) as AvukatPackageId[]) {
+      d[id] = { setup: String(query.data[id].setup), yearly: String(query.data[id].yearly) }
+    }
+    setDraft(d)
+  }, [query.data])
+
+  if (query.isLoading || !draft) return <LoadingState label="Fiyatlar yükleniyor…" />
+
+  const parsed = normalizeAvukatPrices(draft) as AvukatPrices
+  const invalid = (Object.keys(draft) as AvukatPackageId[]).some((id) => {
+    const s = Number(draft[id].setup.replace(',', '.'))
+    const y = Number(draft[id].yearly.replace(',', '.'))
+    return !(Number.isFinite(s) && s > 0 && Number.isFinite(y) && y > 0)
+  })
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      await pageContentService.updateByKey(AVUKAT_PRICES_KEY, parsed as unknown as Record<string, unknown>)
+      toast('Fiyatlar kaydedildi', 'success')
+      await queryClient.invalidateQueries({ queryKey: ['page-content', AVUKAT_PRICES_KEY] })
+    } catch (err) {
+      toast(getErrorMessage(err, 'Kaydedilemedi'), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardBody className="space-y-4 p-4">
+        <div className="grid gap-4 md:grid-cols-3">
+          {(Object.keys(AVUKAT_PACKAGE_LABELS) as AvukatPackageId[]).map((id) => (
+            <div key={id} className="space-y-3 rounded-lg border border-slate-200 p-3">
+              <p className="text-sm font-semibold text-slate-900">{AVUKAT_PACKAGE_LABELS[id]}</p>
+              <label className="block space-y-1">
+                <span className="block text-xs font-medium text-slate-600">Kurulum ücreti (tek seferlik, TL)</span>
+                <input
+                  className={cn(fieldClass, 'h-10 py-0')}
+                  inputMode="decimal"
+                  value={draft[id].setup}
+                  onChange={(e) => setDraft({ ...draft, [id]: { ...draft[id], setup: e.target.value } })}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="block text-xs font-medium text-slate-600">Yıllık hizmet ücreti (TL)</span>
+                <input
+                  className={cn(fieldClass, 'h-10 py-0')}
+                  inputMode="decimal"
+                  value={draft[id].yearly}
+                  onChange={(e) => setDraft({ ...draft, [id]: { ...draft[id], yearly: e.target.value } })}
+                />
+              </label>
+              <p className="text-xs text-slate-500">
+                Sitede: <strong>{formatAvukatTl(parsed[id].setup)}</strong> kurulum + {formatAvukatTl(parsed[id].yearly)} / yıl
+              </p>
+            </div>
+          ))}
+        </div>
+        {invalid ? <p className="text-xs text-red-600">Her alana sıfırdan büyük bir sayı yazın (örnek: 7499).</p> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => void save()} disabled={saving || invalid}>
+            <Save className="mr-1.5 h-4 w-4" />
+            {saving ? 'Kaydediliyor…' : 'Fiyatları kaydet'}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              const d = {} as Record<AvukatPackageId, { setup: string; yearly: string }>
+              for (const id of Object.keys(DEFAULT_AVUKAT_PRICES) as AvukatPackageId[]) {
+                d[id] = { setup: String(DEFAULT_AVUKAT_PRICES[id].setup), yearly: String(DEFAULT_AVUKAT_PRICES[id].yearly) }
+              }
+              setDraft(d)
+            }}
+          >
+            <RotateCcw className="mr-1.5 h-4 w-4" />
+            İlk fiyatlara dön
+          </Button>
+          <a href={AVUKAT_SITELERI_PATH} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-brand-700 hover:underline">
+            Sayfayı aç <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+        <p className="text-xs text-slate-500">
+          Not: Avukat Siteleri programının kendi panelindeki paket fiyatları ayrıdır; fiyat değiştirdiğinizde orayı da güncelleyin.
+        </p>
+      </CardBody>
+    </Card>
   )
 }

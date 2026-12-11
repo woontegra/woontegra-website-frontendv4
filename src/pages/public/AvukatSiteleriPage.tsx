@@ -27,6 +27,7 @@ import {
   AVUKAT_TEMALAR,
   AVUKAT_WHATSAPP_HREF,
 } from '@/data/avukatSiteleriProduct'
+import { formatAvukatTl, useAvukatPrices, type AvukatPackageId } from '@/data/avukatSiteleriPrices'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { cn } from '@/lib/cn'
 
@@ -456,6 +457,7 @@ export function AvukatSiteleriPage() {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [openFaq, setOpenFaq] = useState<string | null>(FAQ[0]?.q ?? null)
   const [showAllRows, setShowAllRows] = useState(false)
+  const prices = useAvukatPrices()
 
   usePageMeta({
     title: AVUKAT_SITELERI_SEO.title,
@@ -495,7 +497,7 @@ export function AvukatSiteleriPage() {
                 <ContactButtons light />
               </div>
               <p className="mt-4 text-sm text-white/60">
-                Online satış yoktur. Sizi arayıp ihtiyacınıza uygun paketi birlikte belirliyoruz.
+                Sipariş için bizimle iletişime geçin; ihtiyacınıza uygun paketi birlikte belirleyelim.
               </p>
             </div>
             <ThemeShowcase onOpen={setOpenIndex} />
@@ -614,8 +616,9 @@ export function AvukatSiteleriPage() {
               {
                 name: 'Başlangıç',
                 badge: null as string | null,
+                priceId: 'baslangic' as AvukatPackageId | null,
                 forWhom: 'Tek avukatlı bürolar için eksiksiz bir başlangıç',
-                priceNote: 'Tek seferlik kurulum bedeli ve yıllık hizmet bedeli · Fiyat için bizimle iletişime geçin',
+                priceNote: '',
                 items: [
                   '10 tema ve yönetim paneli',
                   'Makale sistemi',
@@ -629,8 +632,9 @@ export function AvukatSiteleriPage() {
               {
                 name: 'Profesyonel',
                 badge: 'Önerilen',
+                priceId: 'profesyonel' as AvukatPackageId | null,
                 forWhom: 'Google’da görünür olmak isteyen bürolar için',
-                priceNote: 'Tek seferlik kurulum bedeli ve yıllık hizmet bedeli · Fiyat için bizimle iletişime geçin',
+                priceNote: '',
                 items: [
                   'Başlangıç’taki her şey',
                   'Türkçe, İngilizce, Almanca site',
@@ -644,8 +648,9 @@ export function AvukatSiteleriPage() {
               {
                 name: 'Kurumsal',
                 badge: null,
+                priceId: 'kurumsal' as AvukatPackageId | null,
                 forWhom: 'Ekibi büyük ve online tahsilat yapan bürolar için',
-                priceNote: 'Tek seferlik kurulum bedeli ve yıllık hizmet bedeli · Fiyat için bizimle iletişime geçin',
+                priceNote: '',
                 items: [
                   'Profesyonel’deki her şey',
                   'E-Tahsilat düğmesi',
@@ -659,6 +664,7 @@ export function AvukatSiteleriPage() {
               {
                 name: 'Özel Yazılım',
                 badge: null,
+                priceId: null,
                 forWhom: 'Hazır paketlerin ötesinde ihtiyacı olan bürolar için',
                 priceNote: 'Proje bazlı fiyatlandırma · İhtiyacınızı dinleyip teklif hazırlıyoruz',
                 items: [
@@ -686,7 +692,18 @@ export function AvukatSiteleriPage() {
                 ) : null}
                 <h3 className="text-xl font-extrabold text-slate-950">{pkg.name}</h3>
                 <p className="mt-1 text-sm text-slate-600">{pkg.forWhom}</p>
-                <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">{pkg.priceNote}</p>
+                {pkg.priceId ? (
+                  <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2.5">
+                    <p className="text-2xl font-extrabold text-slate-950">{formatAvukatTl(prices[pkg.priceId].setup)}</p>
+                    <p className="text-xs text-slate-600">Tek seferlik kurulum · KDV dahil</p>
+                    <p className="mt-2 text-sm font-bold text-slate-900">
+                      + {formatAvukatTl(prices[pkg.priceId].yearly)} <span className="font-normal text-slate-600">/ yıllık hizmet</span>
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">Bilgi ve sipariş için bizimle iletişime geçin.</p>
+                  </div>
+                ) : (
+                  <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">{pkg.priceNote}</p>
+                )}
                 <ul className="mt-4 flex-1 space-y-2">
                   {pkg.items.map((item) => (
                     <li key={item} className="flex gap-2 text-sm text-slate-700">
@@ -774,8 +791,8 @@ export function AvukatSiteleriPage() {
             </button>
           </div>
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-600">
-            Fiyat bilgisi için bizi arayın. Kurulum bedeli tek seferliktir; siteniz, yıllık hizmet bedeli ödendiği sürece
-            yayında kalır. Size özel ihtiyaçlar için Özel Yazılım seçeneğimizi sorun.
+            Fiyatlara KDV dahildir. Kurulum bedeli tek seferliktir; siteniz, yıllık hizmet bedeli ödendiği sürece yayında
+            kalır. Sipariş ve size özel ihtiyaçlar (Özel Yazılım) için bizimle iletişime geçin.
           </p>
         </div>
       </section>
