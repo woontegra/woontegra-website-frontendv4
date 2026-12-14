@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown } from 'lucide-react'
+import { ArrowRight, ChevronDown, Gift } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { extraSoftwareNavItems, isSoftwareNavItem, SOFTWARE_SHOWCASE_ITEMS } from '@/data/softwareShowcase'
@@ -78,6 +78,20 @@ export function MobileMenu({ items, onNavigate }: Props) {
                   >
                     Tümünü gör
                   </NavLink>
+                  <Link
+                    to="/demo"
+                    onClick={onNavigate}
+                    className="flex min-h-12 items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                      <Gift className="h-4 w-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-slate-900">Ücretsiz Demo</span>
+                      <span className="block text-xs text-slate-600">Programlarımızı ücretsiz deneyin</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden />
+                  </Link>
                   {SOFTWARE_SHOWCASE_ITEMS.map((product) => {
                     return (
                       <Link

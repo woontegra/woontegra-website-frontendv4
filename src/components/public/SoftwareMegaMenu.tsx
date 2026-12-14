@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Gift } from 'lucide-react'
 import { extraSoftwareNavItems, SOFTWARE_SHOWCASE_ITEMS } from '@/data/softwareShowcase'
 import { SoftwareShowcaseMark } from '@/components/public/SoftwareShowcaseMark'
 import { cn } from '@/lib/cn'
@@ -138,6 +138,28 @@ export function SoftwareMegaMenu({ item }: Props) {
                 </Link>
               )
             })}
+          </div>
+
+          <div className="px-4 pb-4">
+            <Link
+              to="/demo"
+              onClick={closeMenu}
+              className="group flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 transition hover:border-emerald-300 hover:bg-emerald-100"
+            >
+              <span className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                  <Gift className="h-4 w-4" aria-hidden />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold text-slate-900">Programlarımızı ücretsiz deneyin</span>
+                  <span className="block text-xs text-slate-600">Kredi kartı gerekmez, demo hesabınız hemen açılır</span>
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-emerald-700">
+                Demo Talep Et
+                <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden />
+              </span>
+            </Link>
           </div>
 
           {extras.length > 0 ? (
