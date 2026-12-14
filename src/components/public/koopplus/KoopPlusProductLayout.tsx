@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { NewYearCampaignNote } from '@/components/public/NewYearCampaignNote'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Check, ChevronDown, Cloud } from 'lucide-react'
 import { Breadcrumbs } from '@/components/public/Breadcrumbs'
@@ -225,6 +226,7 @@ export function KoopPlusProductLayout({
                   <span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-bold text-[#C2410C]">{planBadge}</span>
                 </div>
                 <div className="mt-5">
+                  <NewYearCampaignNote className="mb-3" />
                   {offer.priceLabel ? (
                     <p className="flex flex-wrap items-baseline gap-x-2">
                       <span className="text-4xl font-extrabold tracking-tight text-slate-950">{offer.priceLabel}</span>

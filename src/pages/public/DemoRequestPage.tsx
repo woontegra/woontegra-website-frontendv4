@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { NewYearCampaignNote } from '@/components/public/NewYearCampaignNote'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { KoopPlusDemoModal } from '@/components/public/koopplus/KoopPlusDemoModal'
@@ -141,6 +142,7 @@ export function DemoRequestPage() {
       </section>
 
       <section className={`${SHELL} py-10 sm:py-12`}>
+        <NewYearCampaignNote variant="banner" className="mb-8" />
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {CARDS.map((card) => (
             <li

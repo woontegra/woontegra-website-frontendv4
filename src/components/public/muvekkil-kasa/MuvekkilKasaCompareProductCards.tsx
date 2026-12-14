@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { NewYearCampaignNote } from '@/components/public/NewYearCampaignNote'
 import { Link } from 'react-router-dom'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
@@ -227,6 +228,7 @@ export function DesktopCard({
       <div className="mt-5">
         {hasPrice ? (
           <div>
+            <NewYearCampaignNote className="mb-3" />
             {campaignBadge ? (
               <span className="mb-2 inline-flex rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
                 {campaignBadge}
@@ -353,6 +355,7 @@ export function SaasCard({
       <div className="mt-5">
         {hasPrice ? (
           <div>
+            <NewYearCampaignNote className="mb-3" />
             {campaignBadge ? (
               <span className="mb-2 inline-flex rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
                 {campaignBadge}

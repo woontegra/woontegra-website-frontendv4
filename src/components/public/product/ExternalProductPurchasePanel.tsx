@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { NewYearCampaignNote } from '@/components/public/NewYearCampaignNote'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
@@ -129,6 +130,7 @@ export function ExternalProductPurchasePanel({
           <Sparkles className="h-4 w-4" aria-hidden />
           Woontegra yazılımı
         </div>
+        <NewYearCampaignNote className="relative mt-4" note="Baro / kurum indirimiyle birleştirilmez." />
 
         {desktopOffer ? (
           <div className="relative">
