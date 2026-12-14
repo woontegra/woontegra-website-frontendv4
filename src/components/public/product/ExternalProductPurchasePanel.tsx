@@ -49,7 +49,7 @@ export function ExternalProductPurchasePanel({
   const meta = getPromotionalSoftwareMeta(product.slug)
   const [cachedProduct, setCachedProduct] = useState(() => readCachedBhProduct())
   const [demoOpen, setDemoOpen] = useState(false)
-  const [plan, setPlan] = useState<Plan>('annual')
+  const [plan, setPlan] = useState<Plan>('monthly')
   const [trialResult, setTrialResult] = useState<BhDesktopTrialStart | null>(null)
   const priceQuery = useQuery({
     queryKey: ['bh-public-product'],
