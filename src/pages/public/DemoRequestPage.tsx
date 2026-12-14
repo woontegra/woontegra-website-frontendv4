@@ -5,6 +5,7 @@ import { KoopPlusDemoModal } from '@/components/public/koopplus/KoopPlusDemoModa
 import { BilirkisiDemoRequestModal } from '@/components/public/product/BilirkisiDemoRequestModal'
 import { MkSaasDemoRequestModal } from '@/components/public/product/MkSaasDemoRequestModal'
 import { AVUKAT_WHATSAPP_HREF } from '@/data/avukatSiteleriProduct'
+import { SOFTWARE_SHOWCASE_ITEMS } from '@/data/softwareShowcase'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { cn } from '@/lib/cn'
 
@@ -72,6 +73,28 @@ const CARDS: {
   },
 ]
 
+/** Ürünün sitedeki gerçek logosu (Yazılımlar sayfasındakiyle aynı). */
+function ProductLogo({ title, fallback, fallbackClass }: { title: string; fallback: string; fallbackClass: string }) {
+  const item = SOFTWARE_SHOWCASE_ITEMS.find((i) => i.title === title)
+  if (item?.logoSrc) {
+    return (
+      <span
+        className={cn(
+          'flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl',
+          item.logoFlush ? '' : 'border border-slate-200 bg-white p-1.5',
+        )}
+      >
+        <img src={item.logoSrc} alt="" className="h-full w-full object-contain" />
+      </span>
+    )
+  }
+  return (
+    <span className={cn('flex h-14 w-14 items-center justify-center rounded-xl text-sm font-extrabold', fallbackClass)}>
+      {fallback}
+    </span>
+  )
+}
+
 function toDemoProduct(value: string | undefined): DemoProduct | null {
   return value === 'bilirkisi-hesap' || value === 'muvekkil-kasa-defteri' || value === 'koopplus' ? value : null
 }
@@ -127,9 +150,7 @@ export function DemoRequestPage() {
                 card.soon ? 'border-dashed border-slate-300 bg-slate-50' : 'border-slate-200 bg-white',
               )}
             >
-              <span className={cn('flex h-11 w-11 items-center justify-center rounded-lg text-sm font-extrabold', card.badgeClass)}>
-                {card.badge}
-              </span>
+              <ProductLogo title={card.name} fallback={card.badge} fallbackClass={card.badgeClass} />
               <h2 className={cn('text-xl font-extrabold', card.soon && 'text-slate-700')}>{card.name}</h2>
               <p className={cn('flex-1 text-sm leading-relaxed', card.soon ? 'text-slate-500' : 'text-slate-600')}>{card.text}</p>
               <p className={cn('text-sm font-semibold', card.audienceClass)}>{card.audience}</p>
@@ -151,11 +172,14 @@ export function DemoRequestPage() {
         </ul>
 
         <div className="mt-6 flex flex-col gap-4 rounded-xl bg-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+          <div className="flex items-center gap-4">
+            <ProductLogo title="Avukat Siteleri" fallback="AS" fallbackClass="bg-indigo-100 text-indigo-700" />
+            <div>
             <p className="font-bold">Avukat Siteleri</p>
             <p className="mt-1 text-sm text-slate-600">
               Büronuza özel web sitesi için demo yerine sizi arayıp temaları birlikte inceliyoruz.
             </p>
+            </div>
           </div>
           <a
             href={AVUKAT_WHATSAPP_HREF}
