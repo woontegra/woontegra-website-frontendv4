@@ -194,6 +194,7 @@ const AdminConsentsPage = lazy(() =>
 const AdminEmailCampaignsPage = lazy(() =>
   import('@/pages/admin/AdminEmailCampaignsPage').then((m) => ({ default: m.AdminEmailCampaignsPage })),
 )
+const DemoRequestPage = lazy(() => import('@/pages/public/DemoRequestPage').then((m) => ({ default: m.DemoRequestPage })))
 const UnsubscribePage = lazy(() => import('@/pages/public/UnsubscribePage').then((m) => ({ default: m.UnsubscribePage })))
 const AdminDemoRequestsPage = lazy(() =>
   import('@/pages/admin/AdminDemoRequestsPage').then((m) => ({ default: m.AdminDemoRequestsPage })),
@@ -427,6 +428,8 @@ export const router = createBrowserRouter([
       { path: 'iletisim', element: <LazyPage><ContactPage /></LazyPage> },
       { path: 'veri-silme-talebi', element: <LazyPage><DataDeletionRequestPage /></LazyPage> },
       { path: 'abonelikten-cik', element: <LazyPage><UnsubscribePage /></LazyPage> },
+      { path: 'demo', element: <LazyPage><DemoRequestPage /></LazyPage> },
+      { path: 'demo/:product', element: <LazyPage><DemoRequestPage /></LazyPage> },
       { path: 'teklif-al', element: <LazyPage><QuotePage /></LazyPage> },
       { path: 'sepet', element: <LazyPage><CartPage /></LazyPage> },
       { path: 'odeme', element: <LazyPage><CheckoutPage /></LazyPage> },
