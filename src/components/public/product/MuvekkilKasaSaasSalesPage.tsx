@@ -68,7 +68,7 @@ export function MuvekkilKasaSaasSalesPage({
                 onClick={onOpenDemo}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/15"
               >
-                7 Gün Ücretsiz Dene
+                Demo Talep Et
               </button>
             </div>
             <ul className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-x-6">

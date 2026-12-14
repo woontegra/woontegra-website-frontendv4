@@ -71,7 +71,7 @@ export const KOOPPLUS_HERO = {
   description:
     'Kurulum yok. KoopPlus web tabanlıdır; bilgisayar, tablet veya telefondan güvenli giriş yapın. Üye, aidat, tahsilat, faiz, kasa ve banka tek panelde.',
   primaryCta: 'Hemen Satın Al',
-  secondaryCta: '7 Gün Ücretsiz Dene',
+  secondaryCta: 'Demo Talep Et',
 } as const
 
 export const KOOPPLUS_TRIAL = {

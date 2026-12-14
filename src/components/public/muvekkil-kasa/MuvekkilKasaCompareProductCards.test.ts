@@ -15,8 +15,8 @@ const rendererSrc = readFileSync(
 describe('Müvekkil Kasa compare product cards', () => {
   it('keeps desktop license caption and trial CTA copy', () => {
     expect(MK_COMPARE_DESKTOP_LICENSE_CAPTION).toBe('KDV dahil · 1 yıl lisans')
-    expect(MK_COMPARE_TRIAL_CTA_LABEL).toBe('7 Gün Ücretsiz Dene')
-    expect(DEFAULT_MK_COMPARE_DESKTOP_COPY.demoButtonLabel).toBe('7 Gün Ücretsiz Dene')
+    expect(MK_COMPARE_TRIAL_CTA_LABEL).toBe('Demo Talep Et')
+    expect(DEFAULT_MK_COMPARE_DESKTOP_COPY.demoButtonLabel).toBe('Demo Talep Et')
     expect(cardsSrc).toContain('MK_COMPARE_DESKTOP_LICENSE_CAPTION')
     expect(cardsSrc).toContain('MK_COMPARE_TRIAL_CTA_LABEL')
   })
@@ -30,7 +30,7 @@ describe('Müvekkil Kasa compare product cards', () => {
   })
 
   it('F: SaaS demo CTA still uses onOpenDemo, independent of desktop installer CTA', () => {
-    expect(DEFAULT_MK_COMPARE_SAAS_COPY.demoButtonLabel).toBe('7 Gün Ücretsiz Dene')
+    expect(DEFAULT_MK_COMPARE_SAAS_COPY.demoButtonLabel).toBe('Demo Talep Et')
     expect(cardsSrc).toContain('onClick={ctx.onOpenDemo}')
     const desktopCard = cardsSrc.slice(cardsSrc.indexOf('function DesktopCard'), cardsSrc.indexOf('function SaasCard'))
     const saasCard = cardsSrc.slice(cardsSrc.indexOf('function SaasCard'))

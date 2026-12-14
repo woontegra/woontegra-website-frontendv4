@@ -335,7 +335,7 @@ export function getDefaultKoopPlusProductContent(): KoopPlusProductContent {
         badge: 'SaaS',
         purchaseCtaLabel: 'Hemen Satın Al',
         purchaseCtaAction: 'purchase',
-        trialCtaLabel: '7 Gün Ücretsiz Dene',
+        trialCtaLabel: 'Demo Talep Et',
       },
     },
     trial: {
@@ -387,7 +387,7 @@ export function getDefaultKoopPlusProductContent(): KoopPlusProductContent {
       description: 'KoopPlus’ı hemen satın alın veya 7 günlük ücretsiz demoyu tarayıcıdan başlatın.',
       primaryCtaLabel: 'Hemen Satın Al',
       primaryCtaAction: 'purchase',
-      secondaryCtaLabel: '7 Gün Ücretsiz Dene',
+      secondaryCtaLabel: 'Demo Talep Et',
       secondaryCtaAction: 'startDemo',
     },
     gallery: {

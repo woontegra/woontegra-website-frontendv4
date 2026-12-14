@@ -106,12 +106,7 @@ export function ExternalProductPurchasePanel({
     return value != null && Number.isInteger(Number(value)) && Number(value) >= 1 ? Number(value) : 1
   })()
   const desktopPriceTl = desktopKurus == null ? null : desktopKurus / 100
-  const desktopTrialDays = (() => {
-    if (!bhProduct) return null
-    const value = platformId === 'windows' ? bhProduct.windowsTrialDays : bhProduct.macosTrialDays
-    return value != null && Number.isInteger(Number(value)) && Number(value) >= 1 ? Number(value) : null
-  })()
-  const desktopTrialLabel = `${desktopTrialDays ?? 7} Gün Ücretsiz Dene`
+  const desktopTrialLabel = 'Demo Talep Et'
   const desktopInstaller =
     platformId === 'windows' || platformId === 'macos'
       ? bhDesktopInstallerForPlatform(bhProduct, platformId)

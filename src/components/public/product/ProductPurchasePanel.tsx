@@ -306,7 +306,7 @@ export function ProductPurchasePanel({
             }`}
           >
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
-            {isMkSaasSales ? '7 Gün Ücretsiz Dene' : 'Demo Talep Et'}
+            Demo Talep Et
           </button>
         ) : null}
 

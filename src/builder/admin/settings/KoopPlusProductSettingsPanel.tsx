@@ -164,7 +164,7 @@ export function KoopPlusProductSettingsPanel() {
           />
           <TextField
             label="Deneme CTA"
-            hint="7 Gün Ücretsiz Dene — indirme ifadesi kullanmayın"
+            hint="Örnek: Demo Talep Et — indirme ifadesi kullanmayın"
             value={content.platforms.windows.trialCtaLabel}
             onChange={(trialCtaLabel) =>
               setContent((current) => ({

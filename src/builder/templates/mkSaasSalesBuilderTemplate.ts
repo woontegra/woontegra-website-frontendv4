@@ -51,7 +51,7 @@ export function createMkSaasSalesBuilderTemplate(): BuilderBlock[] {
       },
       {
         id: uid('btn-demo'),
-        label: '7 Gün Ücretsiz Dene',
+        label: 'Demo Talep Et',
         visible: true,
         variant: 'outline',
         actionKey: 'openDemo',

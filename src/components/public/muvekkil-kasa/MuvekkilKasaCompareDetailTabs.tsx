@@ -219,7 +219,7 @@ export function MuvekkilKasaCompareDetailTabs({ desktopQuery, saasQuery, tab: re
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-5 py-3.5 text-sm font-semibold text-sky-900 transition hover:bg-sky-100 sm:w-auto"
                 >
                   <Sparkles className="h-4 w-4" aria-hidden />
-                  7 Gün Ücretsiz Dene
+                  Demo Talep Et
                 </button>
               </div>
             </div>

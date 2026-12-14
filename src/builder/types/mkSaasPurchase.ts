@@ -24,7 +24,7 @@ export const DEFAULT_MK_COMPARE_DESKTOP_COPY: MkComparePurchaseCardCopy = {
     'Tek bilgisayarda çalışan, kurulum ile kullanılan masaüstü sürüm. Basit müvekkil kasa takibi için uygundur.',
   detailsButtonLabel: 'Masaüstü Detaylarını Gör',
   addToCartLabel: 'Sepete Ekle',
-  demoButtonLabel: '7 Gün Ücretsiz Dene',
+  demoButtonLabel: 'Demo Talep Et',
 }
 
 export const DEFAULT_MK_COMPARE_SAAS_COPY: MkComparePurchaseCardCopy = {
@@ -35,7 +35,7 @@ export const DEFAULT_MK_COMPARE_SAAS_COPY: MkComparePurchaseCardCopy = {
     'Kurulum gerektirmeden tarayıcı üzerinden erişilen, büro içi ekip kullanımı ve kapsamlı takip sunan web tabanlı sürüm.',
   detailsButtonLabel: 'Web Tabanlı Detaylarını Gör',
   addToCartLabel: 'Sepete Ekle',
-  demoButtonLabel: '7 Gün Ücretsiz Dene',
+  demoButtonLabel: 'Demo Talep Et',
 }
 
 export const DEFAULT_MK_COMPARE_MACOS_COPY: MkComparePurchaseCardCopy = {
@@ -45,7 +45,7 @@ export const DEFAULT_MK_COMPARE_MACOS_COPY: MkComparePurchaseCardCopy = {
     'Mac bilgisayara kurulan, tek cihazda çalışan masaüstü sürüm. Windows lisansından ayrı, macOS için yıllık lisanslanır.',
   detailsButtonLabel: 'Masaüstü Detaylarını Gör',
   addToCartLabel: 'Sepete Ekle',
-  demoButtonLabel: '7 Gün Ücretsiz Dene',
+  demoButtonLabel: 'Demo Talep Et',
 }
 
 export type MkSaasPurchaseBlock = BlockBase & {

@@ -84,7 +84,7 @@ export function createDefaultMkCompareDetailsBlock(sortOrder: number): MkCompare
         useProductFeatures: true,
         primaryCtaLabel: 'Satın Alma Alanına Dön',
         secondaryCtaLabel: 'Masaüstü ile Karşılaştır',
-        demoCtaLabel: '7 Gün Ücretsiz Dene',
+        demoCtaLabel: 'Demo Talep Et',
       },
     },
   }
