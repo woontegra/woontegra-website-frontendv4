@@ -21,7 +21,7 @@ import {
   KOOPPLUS_KVKK_PATH,
   KOOPPLUS_NAME,
 } from '@/data/koopplusProduct'
-import { trackKoopplusEvent } from '@/integrations/trackingEvents'
+import { trackKoopplusEvent, trackLead } from '@/integrations/trackingEvents'
 import { cn } from '@/lib/cn'
 import {
   districtsForProvince,
@@ -308,6 +308,7 @@ export function KoopPlusDemoModal({ open, onClose, screenshotUrl = null, screens
       })
       saveMarketingConsent(email, 'demo_koopplus', marketing)
       setSuccessEmail(email)
+      trackLead({ source: 'koopplus-demo', product: 'koopplus' })
     } catch (err) {
       const mapped = mapKoopPlusDemoError(err)
       setError(mapped.message)

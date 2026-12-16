@@ -15,6 +15,7 @@ import {
 } from '@/data/bhDemoRequestCatalog'
 import { cn } from '@/lib/cn'
 import { useDemoTurnstile } from '@/components/public/product/useDemoTurnstile'
+import { trackLead } from '@/integrations/trackingEvents'
 
 type Props = {
   open: boolean
@@ -366,6 +367,7 @@ export function BilirkisiDemoRequestModal({
         })
         saveMarketingConsent(form.email, 'demo_bh', marketing)
         onDesktopTrialStarted?.(result)
+        trackLead({ source: 'bh-desktop-trial', product: 'bilirkisi-hesap' })
         onClose()
         return
       }
@@ -382,6 +384,7 @@ export function BilirkisiDemoRequestModal({
       })
       saveMarketingConsent(form.email, 'demo_bh', marketing)
       setSuccess(true)
+      trackLead({ source: 'bh-demo', product: 'bilirkisi-hesap' })
     } catch (err) {
       turnstile.reset()
       const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: string }).code) : ''
