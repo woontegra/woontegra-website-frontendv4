@@ -51,6 +51,7 @@ const ABOUT_SOFTWARE_CARDS = [
     title: 'KoopPlus',
     description: 'Kooperatif üye, aidat, tahsilat, faiz, kasa ve banka süreçlerini tarayıcıdan, her cihazdan yönetin.',
     href: '/yazilimlar/kooperatif-yonetim-yazilimi',
+    imageUrl: '/images/products/koopplus-login-saas.png',
   },
   {
     title: 'Woontegra Şifre Kasası',
@@ -282,7 +283,7 @@ function mergeAboutSoftwareCards(
       title: canonical.title,
       description: match?.description?.trim() || canonical.description,
       href: canonical.href,
-      imageUrl: match?.imageUrl ?? '',
+      imageUrl: match?.imageUrl || ('imageUrl' in canonical ? canonical.imageUrl : ''),
       buttonLabel: match?.buttonLabel?.trim() || 'İncele',
     }
   })
