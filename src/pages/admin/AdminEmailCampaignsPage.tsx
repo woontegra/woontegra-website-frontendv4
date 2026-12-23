@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Eye, Plus, Save, Send, Trash2 } from 'lucide-react'
+import { ArrowLeft, Eye, FileText, Plus, Save, Send, Trash2, Upload } from 'lucide-react'
 import { adminApi, getErrorMessage } from '@/api/client'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +13,7 @@ import { Pagination, pageSlice, useAdminPage } from '@/components/ui/Pagination'
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table'
 import { cn } from '@/lib/cn'
 import { adminCouponsService } from '@/services/adminCouponsService'
+import { catalogMediaService } from '@/services/catalogMediaService'
 import { pageContentService } from '@/services/pageContentService'
 import { useToastStore } from '@/store/toastStore'
 import { formatDateTime } from '@/utils/adminOrderUi'
@@ -63,6 +64,32 @@ type Campaign = {
   failedCount: number
   createdAt: string
   finishedAt: string | null
+  openedCount?: number
+  clickedCount?: number
+  downloadedCount?: number
+}
+
+type CampaignDoc = { label: string; url: string }
+
+type CampaignReport = {
+  campaign: Campaign
+  totals: { total: number; sent: number; failed: number; opened: number; clicked: number; downloaded: number; unsubscribed: number }
+  recipients: {
+    email: string
+    name: string | null
+    status: string
+    error: string | null
+    sentAt: string | null
+    openedAt: string | null
+    openCount: number
+    clickedAt: string | null
+    clickCount: number
+    downloadedAt: string | null
+    downloadCount: number
+    unsubscribed: boolean
+  }[]
+  links: { target: string; clicks: number; people: number }[]
+  documents: { label: string; url: string; downloads: number; people: number }[]
 }
 
 const AUDIENCE_LABEL: Record<string, string> = {
@@ -191,6 +218,7 @@ type Tab = 'campaigns' | 'new' | 'templates' | 'contacts'
 export function AdminEmailCampaignsPage() {
   const [tab, setTab] = useState<Tab>('campaigns')
   const [startFrom, setStartFrom] = useState<Template | null>(null)
+  const [reportId, setReportId] = useState<string | null>(null)
   return (
     <div className="space-y-4">
       <PageHeader
@@ -218,12 +246,21 @@ export function AdminEmailCampaignsPage() {
             ['contacts', 'Alıcılar'],
           ] as const
         ).map(([id, label]) => (
-          <Button key={id} size="sm" variant={tab === id ? 'primary' : 'secondary'} onClick={() => setTab(id)}>
+          <Button
+            key={id}
+            size="sm"
+            variant={tab === id ? 'primary' : 'secondary'}
+            onClick={() => {
+              setReportId(null)
+              setTab(id)
+            }}
+          >
             {label}
           </Button>
         ))}
       </div>
-      {tab === 'campaigns' ? <CampaignList /> : null}
+      {tab === 'campaigns' && reportId ? <CampaignReportView id={reportId} onBack={() => setReportId(null)} /> : null}
+      {tab === 'campaigns' && !reportId ? <CampaignList onOpenReport={setReportId} /> : null}
       {tab === 'new' ? <Composer key={startFrom?.id ?? 'blank'} initial={startFrom} onSent={() => setTab('campaigns')} /> : null}
       {tab === 'templates' ? (
         <TemplatesEditor
@@ -246,7 +283,12 @@ const STATUS_META: Record<string, { label: string; tone: 'success' | 'warning' |
   cancelled: { label: 'Durduruldu', tone: 'default' },
 }
 
-function CampaignList() {
+function rate(part: number | undefined, whole: number): string {
+  if (!whole || !part) return ''
+  return ` (%${Math.round((part / whole) * 100)})`
+}
+
+function CampaignList({ onOpenReport }: { onOpenReport: (id: string) => void }) {
   const queryClient = useQueryClient()
   const toast = useToastStore((s) => s.show)
   const query = useQuery({
@@ -280,6 +322,8 @@ function CampaignList() {
               <TH>Kime</TH>
               <TH>Kupon</TH>
               <TH>Gönderilen</TH>
+              <TH>Açan</TH>
+              <TH>Tıklayan</TH>
               <TH>Durum</TH>
               <TH>Tarih</TH>
               <TH> </TH>
@@ -298,11 +342,22 @@ function CampaignList() {
                     {c.sentCount} / {c.totalCount}
                     {c.failedCount ? <span className="ml-1 text-red-600">({c.failedCount} hata)</span> : null}
                   </TD>
+                  <TD className="whitespace-nowrap text-xs">
+                    {c.openedCount ?? 0}
+                    <span className="text-slate-400">{rate(c.openedCount, c.sentCount)}</span>
+                  </TD>
+                  <TD className="whitespace-nowrap text-xs">
+                    {c.clickedCount ?? 0}
+                    <span className="text-slate-400">{rate(c.clickedCount, c.sentCount)}</span>
+                  </TD>
                   <TD>
                     <Badge tone={st.tone}>{st.label}</Badge>
                   </TD>
                   <TD className="whitespace-nowrap text-xs">{formatDateTime(c.createdAt)}</TD>
-                  <TD>
+                  <TD className="whitespace-nowrap">
+                    <Button size="sm" variant="secondary" onClick={() => onOpenReport(c.id)}>
+                      Rapor
+                    </Button>
                     {c.status === 'sending' ? (
                       <Button size="sm" variant="ghost" onClick={() => cancel.mutate(c.id)}>
                         Durdur
@@ -350,6 +405,7 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
   const [ctaLabel, setCtaLabel] = useState(initial?.ctaLabel ?? '')
   const [ctaUrl, setCtaUrl] = useState(initial?.ctaUrl ?? '')
   const [couponCode, setCouponCode] = useState('')
+  const [documents, setDocuments] = useState<CampaignDoc[]>([])
   const [audience, setAudience] = useState('demo_not_bought')
   const [onlyConsented, setOnlyConsented] = useState(true)
   const [testTo, setTestTo] = useState('info@woontegra.com')
@@ -365,7 +421,17 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
     setCtaUrl(t.ctaUrl)
   }
 
-  const payload = { kind, subject, body, couponCode, ctaLabel, ctaUrl, audience, onlyConsented }
+  const payload = {
+    kind,
+    subject,
+    body,
+    couponCode,
+    ctaLabel,
+    ctaUrl,
+    audience,
+    onlyConsented,
+    documents: documents.filter((d) => d.url.trim()),
+  }
   const aud = contacts.data?.audiences.find((a) => a.id === audience)
   const count = aud ? (onlyConsented ? aud.consented : aud.total) : 0
   const noConsent = aud ? aud.total - aud.consented : 0
@@ -464,6 +530,7 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
               </select>
             </Field>
           ) : null}
+          <DocumentsField value={documents} onChange={setDocuments} />
         </CardBody>
       </Card>
 
@@ -542,6 +609,264 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
         onConfirm={() => void send()}
         onCancel={() => setConfirmOpen(false)}
       />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------ e-postadaki dokümanlar */
+
+function DocumentsField({ value, onChange }: { value: CampaignDoc[]; onChange: (v: CampaignDoc[]) => void }) {
+  const toast = useToastStore((s) => s.show)
+  const [uploading, setUploading] = useState(false)
+  const upload = async (file: File) => {
+    setUploading(true)
+    try {
+      const row = await catalogMediaService.upload(file, 'email')
+      const url = row.publicUrl || row.url
+      onChange([...value, { label: file.name.replace(/\.[a-z0-9]+$/i, ''), url }])
+      toast('Doküman yüklendi', 'success')
+    } catch (err) {
+      toast(getErrorMessage(err, 'Doküman yüklenemedi'), 'error')
+    } finally {
+      setUploading(false)
+    }
+  }
+  return (
+    <Field
+      label="İndirilecek dokümanlar (isteğe bağlı)"
+      hint="Anlaşma, teklif, broşür gibi PDF'ler. Kimin indirdiğini raporda görürsünüz. En fazla 5 doküman."
+    >
+      <div className="space-y-2">
+        {value.map((d, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <FileText className="h-4 w-4 shrink-0 text-red-600" />
+            <input
+              className={cn(fieldClass, 'h-9 flex-1 py-0')}
+              value={d.label}
+              placeholder="Görünecek ad, ör. Bayilik Anlaşması"
+              onChange={(e) => onChange(value.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+            />
+            <Button type="button" size="sm" variant="ghost" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        ))}
+        {value.length < 5 ? (
+          <label
+            className={cn(
+              'flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50',
+              uploading && 'pointer-events-none opacity-60',
+            )}
+          >
+            <Upload className="h-4 w-4" />
+            {uploading ? 'Yükleniyor…' : 'PDF yükle'}
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (f) void upload(f)
+              }}
+            />
+          </label>
+        ) : null}
+      </div>
+    </Field>
+  )
+}
+
+/* ------------------------------------------------------------ kampanya raporu */
+
+function Stat({ label, value, total, tone }: { label: string; value: number; total: number; tone: string }) {
+  const pct = total ? Math.round((value / total) * 100) : 0
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-3">
+      <div className="text-xs text-slate-500">{label}</div>
+      <div className="mt-1 text-2xl font-semibold text-slate-900">{value}</div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded bg-slate-100">
+        <div className={cn('h-full rounded', tone)} style={{ width: `${pct}%` }} />
+      </div>
+      <div className="mt-1 text-xs text-slate-500">%{pct}</div>
+    </div>
+  )
+}
+
+function Mark({ at, count }: { at: string | null; count?: number }) {
+  if (!at) return <span className="text-slate-300">—</span>
+  return (
+    <span className="text-xs text-green-700" title={formatDateTime(at)}>
+      ✓ {formatDateTime(at)}
+      {count && count > 1 ? <span className="text-slate-400"> · {count} kez</span> : null}
+    </span>
+  )
+}
+
+const REPORT_FILTERS = [
+  ['all', 'Hepsi'],
+  ['opened', 'Açanlar'],
+  ['not_opened', 'Açmayanlar'],
+  ['clicked', 'Tıklayanlar'],
+  ['downloaded', 'İndirenler'],
+  ['failed', 'Gönderilemeyenler'],
+] as const
+
+function CampaignReportView({ id, onBack }: { id: string; onBack: () => void }) {
+  const [filter, setFilter] = useState<(typeof REPORT_FILTERS)[number][0]>('all')
+  const [q, setQ] = useState('')
+  const query = useQuery({
+    queryKey: ['admin', 'email', 'report', id],
+    queryFn: async () => {
+      const res = await adminApi.get<{ data?: CampaignReport }>(`/admin/email/campaigns/${encodeURIComponent(id)}/report`)
+      return res.data?.data ?? null
+    },
+    refetchInterval: 30_000,
+  })
+  const rows = useMemo(() => {
+    const all = query.data?.recipients ?? []
+    const needle = q.trim().toLocaleLowerCase('tr')
+    return all.filter((r) => {
+      if (filter === 'opened' && !r.openedAt) return false
+      if (filter === 'not_opened' && (r.openedAt || r.status !== 'sent')) return false
+      if (filter === 'clicked' && !r.clickedAt) return false
+      if (filter === 'downloaded' && !r.downloadedAt) return false
+      if (filter === 'failed' && r.status !== 'failed') return false
+      if (needle && !`${r.email} ${r.name ?? ''}`.toLocaleLowerCase('tr').includes(needle)) return false
+      return true
+    })
+  }, [query.data, filter, q])
+  const [page, setPage] = useAdminPage()
+
+  if (query.isLoading) return <LoadingState label="Rapor hazırlanıyor…" />
+  if (query.isError || !query.data) return <EmptyState title="Rapor yüklenemedi" description={getErrorMessage(query.error)} />
+  const { campaign, totals, links, documents } = query.data
+  const sent = totals.sent || 0
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button size="sm" variant="secondary" onClick={onBack}>
+          <ArrowLeft className="mr-1.5 h-4 w-4" />
+          Kampanyalar
+        </Button>
+        <div className="min-w-0">
+          <div className="truncate font-semibold text-slate-900">{campaign.subject}</div>
+          <div className="text-xs text-slate-500">
+            {formatDateTime(campaign.createdAt)} · {AUDIENCE_LABEL[campaign.audience] ?? campaign.audience} · {totals.total} alıcı
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <Stat label="Gönderilen" value={totals.sent} total={totals.total} tone="bg-slate-500" />
+        <Stat label="Açan" value={totals.opened} total={sent} tone="bg-green-600" />
+        <Stat label="Tıklayan" value={totals.clicked} total={sent} tone="bg-blue-600" />
+        <Stat label="Doküman indiren" value={totals.downloaded} total={sent} tone="bg-amber-500" />
+        <Stat label="Abonelikten çıkan" value={totals.unsubscribed} total={sent} tone="bg-slate-400" />
+        <Stat label="Gönderilemeyen" value={totals.failed} total={totals.total} tone="bg-red-500" />
+      </div>
+
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card>
+          <CardBody className="space-y-3 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {REPORT_FILTERS.map(([fid, label]) => (
+                <Button key={fid} size="sm" variant={filter === fid ? 'primary' : 'secondary'} onClick={() => setFilter(fid)}>
+                  {label}
+                </Button>
+              ))}
+              <input
+                className={cn(fieldClass, 'ml-auto h-8 w-56 py-0')}
+                placeholder="E-posta veya ad ara"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </div>
+            <Table>
+              <THead>
+                <TR>
+                  <TH>Alıcı</TH>
+                  <TH>Açtı</TH>
+                  <TH>Tıkladı</TH>
+                  <TH>İndirdi</TH>
+                </TR>
+              </THead>
+              <TBody>
+                {pageSlice(rows, page).map((r) => (
+                  <TR key={r.email}>
+                    <TD>
+                      <div className="text-sm font-medium">{r.name || r.email}</div>
+                      {r.name ? <div className="text-xs text-slate-500">{r.email}</div> : null}
+                      {r.status === 'failed' ? <div className="text-xs text-red-600">Gönderilemedi{r.error ? `: ${r.error}` : ''}</div> : null}
+                      {r.status === 'pending' || r.status === 'sending' ? <div className="text-xs text-slate-500">Sırada</div> : null}
+                      {r.status === 'skipped' ? <div className="text-xs text-slate-500">Atlandı</div> : null}
+                      {r.unsubscribed ? <div className="text-xs text-amber-700">Abonelikten çıktı</div> : null}
+                    </TD>
+                    <TD>
+                      <Mark at={r.openedAt} count={r.openCount} />
+                    </TD>
+                    <TD>
+                      <Mark at={r.clickedAt} count={r.clickCount} />
+                    </TD>
+                    <TD>
+                      <Mark at={r.downloadedAt} count={r.downloadCount} />
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+            {!rows.length ? <p className="py-6 text-center text-sm text-slate-500">Bu filtrede kimse yok.</p> : null}
+            <Pagination page={page} total={rows.length} onPageChange={setPage} />
+          </CardBody>
+        </Card>
+
+        <div className="space-y-4">
+          <Card>
+            <CardBody className="space-y-2 p-4">
+              <div className="text-sm font-semibold text-slate-900">Dokümanlar</div>
+              {documents.length ? (
+                documents.map((d) => (
+                  <div key={d.label} className="flex items-center justify-between gap-2 text-sm">
+                    <a href={d.url} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 text-slate-700 hover:underline">
+                      <FileText className="h-4 w-4 shrink-0 text-red-600" />
+                      <span className="truncate">{d.label}</span>
+                    </a>
+                    <span className="whitespace-nowrap text-xs text-slate-500">
+                      {d.people} kişi · {d.downloads} indirme
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs text-slate-500">Bu e-postada doküman yoktu.</p>
+              )}
+            </CardBody>
+          </Card>
+          <Card>
+            <CardBody className="space-y-2 p-4">
+              <div className="text-sm font-semibold text-slate-900">Tıklanan bağlantılar</div>
+              {links.length ? (
+                links.map((l) => (
+                  <div key={l.target} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="truncate text-slate-700" title={l.target}>
+                      {l.target.replace(/^https?:\/\//, '')}
+                    </span>
+                    <span className="whitespace-nowrap text-xs text-slate-500">
+                      {l.people} kişi · {l.clicks} tık
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs text-slate-500">Henüz tıklama yok.</p>
+              )}
+            </CardBody>
+          </Card>
+          <p className="text-xs leading-relaxed text-slate-500">
+            Açılma bilgisi yaklaşıktır: bazı e-posta programları (ör. Apple Mail) resimleri kendiliğinden yükler, bazıları hiç
+            yüklemez. Tıklama ve doküman indirme kesindir. Rapor 30 saniyede bir yenilenir.
+          </p>
+        </div>
+      </div>
     </div>
   )
 }
