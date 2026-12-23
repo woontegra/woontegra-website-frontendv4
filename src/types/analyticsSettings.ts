@@ -288,6 +288,18 @@ export function buildAnalyticsFlatPatch(input: AnalyticsSettingsSaveInput): Reco
 
 export function parsePublicAnalyticsConfig(raw: unknown): PublicAnalyticsConfig | null {
   if (!raw || typeof raw !== 'object') return null
+  const nested = raw as Partial<PublicAnalyticsConfig>
+  // analyticsPublicJson iç içe (toPublicAnalyticsConfig) biçimde kaydedilir; düz alan gibi okunursa her şey kapalı görünür.
+  if (nested.googleAnalytics || nested.googleTagManager || nested.metaPixel) {
+    const defaults = toPublicAnalyticsConfig(DEFAULT_ANALYTICS_SETTINGS)
+    return {
+      googleAnalytics: { ...defaults.googleAnalytics, ...nested.googleAnalytics },
+      googleTagManager: { ...defaults.googleTagManager, ...nested.googleTagManager },
+      searchConsole: { ...defaults.searchConsole, ...nested.searchConsole },
+      metaPixel: { ...defaults.metaPixel, ...nested.metaPixel },
+      events: parseEvents(nested.events),
+    }
+  }
   const base = analyticsFromAdminRaw(raw as Record<string, unknown>)
   return toPublicAnalyticsConfig(base)
 }

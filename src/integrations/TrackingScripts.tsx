@@ -2,15 +2,18 @@ import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { usePublicTrackingSettings } from '@/hooks/usePublicTrackingSettings'
 import { getCookieConsent, hasCookieConsent, onConsentChange } from '@/lib/cookieConsent'
-import { applyGoogleConsentMode, initDeniedConsentDefaults } from '@/lib/consentMode'
-import { setTrackingConfig, trackPageView } from '@/integrations/trackingEvents'
+import { applyGoogleConsentMode, ensureGtag, initDeniedConsentDefaults } from '@/lib/consentMode'
+import { GOOGLE_ADS_ID, setTrackingConfig, trackPageView } from '@/integrations/trackingEvents'
 import type { PublicAnalyticsConfig } from '@/types/analyticsSettings'
 
 const LOADED = {
   ga: false,
+  ads: false,
   gtm: false,
   meta: false,
 }
+
+const GTAG_LOADER_ID = 'woontegra-ga4-loader'
 
 function upsertMeta(name: string, content: string) {
   if (!content.trim()) return
@@ -60,13 +63,10 @@ function loadGa4(cfg: PublicAnalyticsConfig['googleAnalytics']) {
   const id = cfg.measurementId.trim()
   if (!cfg.enabled || !id || LOADED.ga) return
 
-  window.dataLayer = window.dataLayer || []
-  window.gtag = function gtag(...args: unknown[]) {
-    window.dataLayer?.push(args)
-  }
+  ensureGtag()
 
   injectExternalScript(
-    'woontegra-ga4-loader',
+    GTAG_LOADER_ID,
     `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`,
   )
 
@@ -75,9 +75,23 @@ function loadGa4(cfg: PublicAnalyticsConfig['googleAnalytics']) {
   if (cfg.transportUrl.trim()) gaConfig.transport_url = cfg.transportUrl.trim()
   if (cfg.serverContainerUrl.trim()) gaConfig.server_container_url = cfg.serverContainerUrl.trim()
 
-  window.gtag('js', new Date())
-  window.gtag('config', id, gaConfig)
+  window.gtag?.('js', new Date())
+  window.gtag?.('config', id, gaConfig)
   LOADED.ga = true
+}
+
+/** Google Ads dönüşüm ölçümü — yalnızca pazarlama çerezi onayıyla yüklenir. */
+function loadGoogleAds() {
+  if (LOADED.ads) return
+  ensureGtag()
+  // GA4 yükleyicisi zaten varsa ikinci kez eklenmez; aynı gtag.js her iki kimliğe hizmet eder.
+  injectExternalScript(
+    GTAG_LOADER_ID,
+    `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GOOGLE_ADS_ID)}`,
+  )
+  window.gtag?.('js', new Date())
+  window.gtag?.('config', GOOGLE_ADS_ID, { send_page_view: false })
+  LOADED.ads = true
 }
 
 function loadGtm(cfg: PublicAnalyticsConfig['googleTagManager']) {
@@ -136,6 +150,7 @@ function bootTracking(config: PublicAnalyticsConfig) {
 
   if (consent?.marketing) {
     loadMeta(config.metaPixel)
+    loadGoogleAds()
   }
 }
 

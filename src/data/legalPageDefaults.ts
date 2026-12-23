@@ -323,7 +323,7 @@ export const defaultLegalCookiePage: LegalPageContent = {
       active: true,
       kind: 'cookie-inventory-category',
       cookieCategory: 'marketing',
-      body: 'Meta (Facebook) Pixel ve yapılandırılmışsa TikTok Pixel gibi araçlarla reklam performansını ölçmek için kullanılır. Yalnızca pazarlama çerezi onayı verdiğinizde etkinleşir.',
+      body: 'Google Ads, Meta (Facebook) Pixel ve yapılandırılmışsa TikTok Pixel gibi araçlarla reklam performansını ölçmek için kullanılır. Yalnızca pazarlama çerezi onayı verdiğinizde etkinleşir.',
     },
     {
       id: 'fonksiyonel',

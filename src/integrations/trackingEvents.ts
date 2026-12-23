@@ -10,6 +10,10 @@ declare global {
   }
 }
 
+export const GOOGLE_ADS_ID = 'AW-18309430155'
+/** Google Ads "Demo Talebi" dönüşümü */
+const GOOGLE_ADS_DEMO_SEND_TO = `${GOOGLE_ADS_ID}/pYqgCM3M_9IdEIv3zppE`
+
 let cachedConfig: PublicAnalyticsConfig | null = null
 
 export function setTrackingConfig(config: PublicAnalyticsConfig | null) {
@@ -130,6 +134,13 @@ export function trackLead(data?: { source?: string; email?: string; product?: st
   gtagEvent('generate_lead', params)
   fbqEvent('Lead', params)
   logDebug('lead', { ...params, email: data?.email ? '[redacted]' : undefined })
+}
+
+/** Bilirkişi Hesap demo formu başarıyla gönderilince Google Ads'e bildirir. Kişisel veri gönderilmez. */
+export function trackGoogleAdsDemo() {
+  if (!marketingConsentGranted() || typeof window.gtag !== 'function') return
+  window.gtag('event', 'conversion', { send_to: GOOGLE_ADS_DEMO_SEND_TO })
+  logDebug('google_ads_demo')
 }
 
 export function trackContact(data?: { source?: string }) {

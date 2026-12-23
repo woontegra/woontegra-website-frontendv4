@@ -1,10 +1,15 @@
 import type { CookieConsentCategories } from '@/lib/cookieConsent'
 
-function ensureGtag(): void {
+/**
+ * Google etiketi yalnızca `arguments` nesnesini komut olarak tanır;
+ * dataLayer'a düz dizi eklenirse komut sessizce yok sayılır.
+ */
+export function ensureGtag(): void {
   window.dataLayer = window.dataLayer || []
   if (typeof window.gtag !== 'function') {
-    window.gtag = function gtag(...args: unknown[]) {
-      window.dataLayer?.push(args)
+    window.gtag = function gtag() {
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer?.push(arguments)
     }
   }
 }
