@@ -175,7 +175,14 @@ export function mergeLegalPageContent(
   const incomingSections = Array.isArray(partial.sections) ? partial.sections : fallbackSections
 
   const sections = incomingSections
-    .map((section, index) => normalizeSection(section, index, fallbackSections[index]))
+    // Varsayılan bölüm sıra numarasıyla değil kimliğiyle eşleşir; panelden eklenen yeni bölüm başka bölümün maddelerini almaz.
+    .map((section, index) =>
+      normalizeSection(
+        section,
+        index,
+        fallbackSections.find((f) => section.id && f.id === section.id) ?? (section.id ? undefined : fallbackSections[index]),
+      ),
+    )
     .sort((a, b) => a.order - b.order)
     .map((section, index) => ({ ...section, order: index }))
 
