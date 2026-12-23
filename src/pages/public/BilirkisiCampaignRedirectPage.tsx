@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { BILIRKISI_HESAP_CHECKOUT_PATH } from '@/data/canonicalSoftwareProducts'
 import { bilirkisiHesapService } from '@/services/bilirkisiHesapService'
+import { campaignLandingPath, fetchCampaignLink, rememberCampaignLink } from '@/lib/campaignLink'
 
 type CheckoutPlan = 'monthly' | 'annual'
 
@@ -52,6 +53,14 @@ export function BilirkisiCampaignRedirectPage() {
 
     let cancelled = false
     ;(async () => {
+      // Önce Woontegra kampanya linki (KoopPlus, Müvekkil Kasa…) mi diye bakılır; değilse Bilirkişi Hesap kampanyasıdır.
+      const generic = await fetchCampaignLink(normalized)
+      if (generic) {
+        rememberCampaignLink(generic)
+        window.dispatchEvent(new Event('woontegra-campaign'))
+        if (!cancelled) setTarget(campaignLandingPath(generic))
+        return
+      }
       let plan: CheckoutPlan | null = null
       try {
         const res = await bilirkisiHesapService.getCampaign(normalized)

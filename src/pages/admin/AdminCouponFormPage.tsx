@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Save } from 'lucide-react'
+import { ArrowLeft, Copy, Save } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { LoadingState } from '@/components/ui/LoadingState'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { adminCouponsService, getErrorMessage, type CouponInput } from '@/services/adminCouponsService'
+import {
+  adminCouponsService,
+  CAMPAIGN_TYPE_LABEL,
+  campaignLinkUrl,
+  getErrorMessage,
+  type CampaignType,
+  type CouponInput,
+} from '@/services/adminCouponsService'
 import { adminProductsService } from '@/services/adminProductsService'
 import { productTypeLabel } from '@/types/product'
 import { formatMoney } from '@/utils/formatMoney'
@@ -43,6 +50,8 @@ const empty: CouponInput = {
   perCustomerLimit: null,
   firstPurchaseOnly: false,
   minimumCartTotal: null,
+  campaignType: null,
+  institutionName: '',
   productIds: [],
 }
 
@@ -81,6 +90,8 @@ export function AdminCouponFormPage() {
       perCustomerLimit: row.perCustomerLimit,
       firstPurchaseOnly: row.firstPurchaseOnly,
       minimumCartTotal: row.minimumCartTotal,
+      campaignType: row.campaignType,
+      institutionName: row.institutionName ?? '',
       productIds: row.productIds,
     })
   }, [detailQuery.data])
@@ -88,7 +99,7 @@ export function AdminCouponFormPage() {
   const saveMutation = useMutation({
     mutationFn: () => (isEdit && id ? adminCouponsService.update(id, form) : adminCouponsService.create(form)),
     onSuccess: (saved) => {
-      toast(isEdit ? 'Kupon güncellendi' : 'Kupon oluşturuldu', 'success')
+      toast(isEdit ? 'Kaydedildi' : saved.campaignType ? 'Kampanya linki oluşturuldu' : 'Kupon oluşturuldu', 'success')
       navigate(`/admin/coupons/${saved.id}/edit`, { replace: !isEdit })
     },
     onError: (err) => toast(getErrorMessage(err), 'error'),
@@ -122,8 +133,8 @@ export function AdminCouponFormPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isEdit ? 'Kuponu düzenle' : 'Yeni kupon'}
-        description="Bu kod checkout’ta ayrıca girilir. Kampanya indiriminden bağımsızdır."
+        title={isEdit ? (form.campaignType ? 'Kampanya linkini düzenle' : 'Kuponu düzenle') : 'Yeni kupon / kampanya linki'}
+        description="Kupon kodu ödeme sayfasında yazılır. Kampanya linki ise tıklayan kişiye indirimi kendiliğinden uygular."
         actions={
           <div className="flex gap-2">
             <Link to="/admin/coupons">
@@ -146,9 +157,64 @@ export function AdminCouponFormPage() {
       />
       <Card>
         <CardBody className="space-y-5">
-          <Input label="Kupon adı" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-slate-700">Kampanya türü</label>
+                <select
+                  value={form.campaignType ?? ''}
+                  onChange={(e) => setForm({ ...form, campaignType: (e.target.value || null) as CampaignType | null })}
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                >
+                  <option value="">Sadece kupon kodu (link yok)</option>
+                  {(Object.keys(CAMPAIGN_TYPE_LABEL) as CampaignType[]).map((t) => (
+                    <option key={t} value={t}>
+                      Kampanya linki · {CAMPAIGN_TYPE_LABEL[t]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {form.campaignType && form.campaignType !== 'genel' ? (
+                <Input
+                  label="Kurum adı"
+                  placeholder="ör. Adana SMMMO"
+                  value={form.institutionName ?? ''}
+                  onChange={(e) => setForm({ ...form, institutionName: e.target.value })}
+                />
+              ) : null}
+            </div>
+            {form.campaignType ? (
+              <p className="text-xs text-slate-600">
+                Kaydedince bir link oluşur. Linke tıklayan kişi seçtiğiniz programın sayfasına gider; indirim ödeme sayfasında kendiliğinden
+                uygulanır. Linki kuruma (baro, oda) gönderin, kurum üyelerine duyursun.
+              </p>
+            ) : null}
+            {form.campaignType && isEdit && detailQuery.data?.code ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-emerald-300 bg-white px-3 py-2">
+                <span className="text-sm font-medium text-slate-700">Kampanya linki:</span>
+                <span className="font-mono text-sm text-emerald-800">{campaignLinkUrl(detailQuery.data.code)}</span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(campaignLinkUrl(detailQuery.data!.code))
+                    toast('Link kopyalandı', 'success')
+                  }}
+                >
+                  <Copy className="mr-1 h-4 w-4" />
+                  Kopyala
+                </Button>
+              </div>
+            ) : null}
+          </div>
           <Input
-            label="Kupon kodu"
+            label={form.campaignType ? 'Kampanya adı' : 'Kupon adı'}
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          <Input
+            label={form.campaignType ? 'Kod (boş bırakırsanız otomatik üretilir)' : 'Kupon kodu'}
             value={form.code}
             onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
           />

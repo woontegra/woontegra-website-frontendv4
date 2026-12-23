@@ -17,6 +17,8 @@ export type AdminCoupon = {
   perCustomerLimit: number | null
   firstPurchaseOnly: boolean
   minimumCartTotal: number | null
+  campaignType: CampaignType | null
+  institutionName: string | null
   archivedAt: string | null
   createdAt: string
   updatedAt: string
@@ -38,7 +40,30 @@ export type CouponInput = {
   perCustomerLimit?: number | null
   firstPurchaseOnly: boolean
   minimumCartTotal?: number | null
+  campaignType?: CampaignType | null
+  institutionName?: string | null
   productIds: string[]
+}
+
+/** Kampanya linki türleri: kupon, kuruma özel tıklanabilir link olarak da verilebilir (Bilirkişi Hesap kampanyaları gibi). */
+export type CampaignType = 'genel' | 'baro' | 'smmm' | 'koop_odasi' | 'diger'
+
+export const CAMPAIGN_TYPE_LABEL: Record<CampaignType, string> = {
+  genel: 'Genel kampanya',
+  baro: 'Baro',
+  smmm: 'SMMM Odası',
+  koop_odasi: 'Kooperatif / Ticaret Odası',
+  diger: 'Diğer kurum',
+}
+
+function asCampaignType(value: unknown): CampaignType | null {
+  const v = String(value ?? '')
+  return v in CAMPAIGN_TYPE_LABEL ? (v as CampaignType) : null
+}
+
+/** Müşteriye verilecek kampanya linki. */
+export function campaignLinkUrl(code: string): string {
+  return `https://www.woontegra.com/k/${encodeURIComponent(code)}`
 }
 
 function normalize(raw: unknown): AdminCoupon | null {
@@ -61,6 +86,8 @@ function normalize(raw: unknown): AdminCoupon | null {
     perCustomerLimit: row.perCustomerLimit == null ? null : Number(row.perCustomerLimit),
     firstPurchaseOnly: row.firstPurchaseOnly === true,
     minimumCartTotal: row.minimumCartTotal == null ? null : Number(row.minimumCartTotal),
+    campaignType: asCampaignType(row.campaignType),
+    institutionName: row.institutionName == null ? null : String(row.institutionName),
     archivedAt: row.archivedAt == null ? null : String(row.archivedAt),
     createdAt: String(row.createdAt ?? ''),
     updatedAt: String(row.updatedAt ?? ''),

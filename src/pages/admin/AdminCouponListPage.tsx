@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Pagination, pageSlice, useAdminPage } from '@/components/ui/Pagination'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus } from 'lucide-react'
+import { Copy, Pencil, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
@@ -10,7 +10,13 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { LoadingState } from '@/components/ui/LoadingState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/Table'
-import { adminCouponsService, getErrorMessage, type AdminCoupon } from '@/services/adminCouponsService'
+import {
+  adminCouponsService,
+  CAMPAIGN_TYPE_LABEL,
+  campaignLinkUrl,
+  getErrorMessage,
+  type AdminCoupon,
+} from '@/services/adminCouponsService'
 import { formatMoney } from '@/utils/formatMoney'
 import { useToastStore } from '@/store/toastStore'
 
@@ -40,13 +46,13 @@ export function AdminCouponListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Kupon Kodları"
-        description="Checkout’ta müşterinin gireceği indirim kodları. Kampanyalardan ayrıdır."
+        title="Kupon Kodları ve Kampanya Linkleri"
+        description="Kupon kodu ödeme sayfasında yazılır. Kampanya linki (baro, oda gibi kurumlara) tıklayana indirimi kendiliğinden uygular."
         actions={
           <Link to="/admin/coupons/new">
             <Button>
               <Plus className="mr-2 h-4 w-4" />
-              Yeni kupon
+              Yeni kupon / kampanya linki
             </Button>
           </Link>
         }
@@ -65,7 +71,7 @@ export function AdminCouponListPage() {
               <THead>
                 <TR>
                   <TH>Ad</TH>
-                  <TH>Kod</TH>
+                  <TH>Kod / link</TH>
                   <TH>İndirim</TH>
                   <TH>Ürün</TH>
                   <TH>Durum</TH>
@@ -75,10 +81,35 @@ export function AdminCouponListPage() {
               <TBody>
                 {pageSlice(query.data, page).map((row) => (
                   <TR key={row.id}>
-                    <TD className="font-medium">{row.name}</TD>
-                    <TD className="font-mono text-xs">{row.code}</TD>
+                    <TD>
+                      <div className="font-medium">{row.name}</div>
+                      {row.campaignType ? (
+                        <div className="text-xs text-slate-500">
+                          {CAMPAIGN_TYPE_LABEL[row.campaignType]}
+                          {row.institutionName ? ` · ${row.institutionName}` : ''}
+                        </div>
+                      ) : null}
+                    </TD>
+                    <TD>
+                      <div className="font-mono text-xs">{row.code}</div>
+                      {row.campaignType ? (
+                        <button
+                          type="button"
+                          className="mt-1 inline-flex items-center gap-1 text-xs text-emerald-700 hover:underline"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(campaignLinkUrl(row.code))
+                            toast('Link kopyalandı', 'success')
+                          }}
+                        >
+                          <Copy className="h-3 w-3" />
+                          Linki kopyala
+                        </button>
+                      ) : null}
+                    </TD>
                     <TD>{discountLabel(row)}</TD>
-                    <TD>{row.productIds.length === 0 ? 'Tüm ürünler' : row.productIds.length}</TD>
+                    <TD className="text-xs">
+                      {row.productIds.length === 0 ? 'Tüm ürünler' : row.products.map((p) => p.name).join(', ')}
+                    </TD>
                     <TD>
                       {row.archivedAt ? (
                         <Badge>Arşiv</Badge>

@@ -4,6 +4,7 @@ import { releasePrerenderHold } from '@/lib/prerenderHold'
 import { OrganizationJsonLd } from '@/components/seo/OrganizationJsonLd'
 import { useQuery } from '@tanstack/react-query'
 import { PublicHeader } from '@/components/public/PublicHeader'
+import { CampaignNoticeBar } from '@/components/public/CampaignNoticeBar'
 import { PublicFooter } from '@/components/public/PublicFooter'
 import { CampaignAnnouncementBar } from '@/components/public/CampaignAnnouncementBar'
 import { CookieConsentBanner } from '@/components/cookie/CookieConsentBanner'
@@ -39,6 +40,7 @@ export function SiteLayout() {
       <SiteFaviconEffect />
       <TrackingScripts />
       {announcement ? <CampaignAnnouncementBar campaign={announcement} /> : null}
+      <CampaignNoticeBar />
       <PublicHeader />
       <main className="flex-1">
         <Outlet />
