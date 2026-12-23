@@ -258,7 +258,7 @@ const SIGNATURE: DesignBlock = {
   type: 'signature',
   name: 'Woontegra Teknoloji Yazılım ve Dijital Hizmetler Ltd. Şti.',
   title: '',
-  phone: 'WhatsApp: 0532 317 17 55',
+  phone: 'Tel: 0252 606 06 50',
 }
 
 function newBlock(type: DesignBlock['type']): DesignBlock {
