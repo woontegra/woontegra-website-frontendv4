@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Eye, FileText, Plus, Save, Send, Trash2, Upload } from 'lucide-react'
+import { ArrowLeft, Eye, FileSpreadsheet, FileText, Plus, Save, Send, Trash2, Upload, Users } from 'lucide-react'
 import { adminApi, getErrorMessage } from '@/api/client'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -67,6 +67,7 @@ type Campaign = {
   openedCount?: number
   clickedCount?: number
   downloadedCount?: number
+  listName?: string | null
 }
 
 type CampaignDoc = { label: string; url: string }
@@ -77,6 +78,7 @@ type CampaignReport = {
   recipients: {
     email: string
     name: string | null
+    organization: string | null
     status: string
     error: string | null
     sentAt: string | null
@@ -209,11 +211,11 @@ function Field({
 }
 
 const WRITING_HELP =
-  'Paragrafları boş satırla ayırın. Kalın yazı için **yazı**, madde için satır başına "- " yazın. {{ad}} alıcının adıyla değişir.'
+  'Paragrafları boş satırla ayırın. Kalın yazı için **yazı**, madde için satır başına "- " yazın. {{ad}} alıcının adıyla, {{kurum}} listedeki kurum adıyla değişir.'
 
 /* ------------------------------------------------------------- sayfa */
 
-type Tab = 'campaigns' | 'new' | 'templates' | 'contacts'
+type Tab = 'campaigns' | 'new' | 'templates' | 'lists' | 'contacts'
 
 export function AdminEmailCampaignsPage() {
   const [tab, setTab] = useState<Tab>('campaigns')
@@ -243,6 +245,7 @@ export function AdminEmailCampaignsPage() {
             ['campaigns', 'Gönderilenler'],
             ['new', 'Yeni kampanya'],
             ['templates', 'Hazır şablonlar'],
+            ['lists', 'Listelerim'],
             ['contacts', 'Alıcılar'],
           ] as const
         ).map(([id, label]) => (
@@ -270,6 +273,7 @@ export function AdminEmailCampaignsPage() {
           }}
         />
       ) : null}
+      {tab === 'lists' ? <EmailLists /> : null}
       {tab === 'contacts' ? <ContactList /> : null}
     </div>
   )
@@ -336,7 +340,7 @@ function CampaignList({ onOpenReport }: { onOpenReport: (id: string) => void }) 
                 <TR key={c.id}>
                   <TD className="max-w-[18rem] truncate font-medium">{c.subject}</TD>
                   <TD className="text-xs">{KIND_LABEL[c.kind] ?? c.kind}</TD>
-                  <TD className="text-xs">{AUDIENCE_LABEL[c.audience] ?? c.audience}</TD>
+                  <TD className="text-xs">{c.listName ? `Listem: ${c.listName}` : (AUDIENCE_LABEL[c.audience] ?? c.audience)}</TD>
                   <TD className="font-mono text-xs">{c.couponCode || '—'}</TD>
                   <TD className="whitespace-nowrap text-xs">
                     {c.sentCount} / {c.totalCount}
@@ -753,7 +757,8 @@ function CampaignReportView({ id, onBack }: { id: string; onBack: () => void }) 
         <div className="min-w-0">
           <div className="truncate font-semibold text-slate-900">{campaign.subject}</div>
           <div className="text-xs text-slate-500">
-            {formatDateTime(campaign.createdAt)} · {AUDIENCE_LABEL[campaign.audience] ?? campaign.audience} · {totals.total} alıcı
+            {formatDateTime(campaign.createdAt)} ·{' '}
+            {campaign.listName ? `Listem: ${campaign.listName}` : (AUDIENCE_LABEL[campaign.audience] ?? campaign.audience)} · {totals.total} alıcı
           </div>
         </div>
       </div>
@@ -796,8 +801,12 @@ function CampaignReportView({ id, onBack }: { id: string; onBack: () => void }) 
                 {pageSlice(rows, page).map((r) => (
                   <TR key={r.email}>
                     <TD>
-                      <div className="text-sm font-medium">{r.name || r.email}</div>
-                      {r.name ? <div className="text-xs text-slate-500">{r.email}</div> : null}
+                      <div className="text-sm font-medium">{r.name || r.organization || r.email}</div>
+                      {r.name || r.organization ? (
+                        <div className="text-xs text-slate-500">
+                          {[r.name ? r.organization : null, r.email].filter(Boolean).join(' · ')}
+                        </div>
+                      ) : null}
                       {r.status === 'failed' ? <div className="text-xs text-red-600">Gönderilemedi{r.error ? `: ${r.error}` : ''}</div> : null}
                       {r.status === 'pending' || r.status === 'sending' ? <div className="text-xs text-slate-500">Sırada</div> : null}
                       {r.status === 'skipped' ? <div className="text-xs text-slate-500">Atlandı</div> : null}
@@ -867,6 +876,516 @@ function CampaignReportView({ id, onBack }: { id: string; onBack: () => void }) 
           </p>
         </div>
       </div>
+    </div>
+  )
+}
+
+/* --------------------------------------------------- Excel / CSV okuma */
+
+type ImportRow = { email: string; name: string; organization: string; city: string }
+
+/** .xlsx dosyası bir zip arşividir: ek kütüphane olmadan tarayıcının açıcısıyla okunur. */
+async function unzipEntries(buf: ArrayBuffer, wanted: (name: string) => boolean): Promise<Map<string, string>> {
+  const view = new DataView(buf)
+  const bytes = new Uint8Array(buf)
+  let eocd = -1
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i -= 1) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i
+      break
+    }
+  }
+  if (eocd < 0) throw new Error('Dosya okunamadı (geçerli bir Excel dosyası değil).')
+  const count = view.getUint16(eocd + 10, true)
+  let p = view.getUint32(eocd + 16, true)
+  const out = new Map<string, string>()
+  const dec = new TextDecoder('utf-8')
+  for (let k = 0; k < count; k += 1) {
+    if (view.getUint32(p, true) !== 0x02014b50) break
+    const method = view.getUint16(p + 10, true)
+    const compSize = view.getUint32(p + 20, true)
+    const nameLen = view.getUint16(p + 28, true)
+    const extraLen = view.getUint16(p + 30, true)
+    const commentLen = view.getUint16(p + 32, true)
+    const local = view.getUint32(p + 42, true)
+    const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen))
+    p += 46 + nameLen + extraLen + commentLen
+    if (!wanted(name)) continue
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
+    const data = bytes.subarray(start, start + compSize)
+    if (method === 0) {
+      out.set(name, dec.decode(data))
+    } else if (method === 8) {
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+      out.set(name, await new Response(stream).text())
+    }
+  }
+  return out
+}
+
+function colIndex(ref: string): number {
+  const letters = (ref.match(/^[A-Z]+/i)?.[0] ?? 'A').toUpperCase()
+  let n = 0
+  for (const ch of letters) n = n * 26 + (ch.charCodeAt(0) - 64)
+  return n - 1
+}
+
+async function readXlsx(file: File): Promise<string[][]> {
+  const entries = await unzipEntries(await file.arrayBuffer(), (n) => n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(n))
+  const sheetName = [...entries.keys()]
+    .filter((n) => n.startsWith('xl/worksheets/'))
+    .sort((a, b) => Number(a.match(/\d+/)?.[0]) - Number(b.match(/\d+/)?.[0]))[0]
+  if (!sheetName) throw new Error('Excel dosyasında sayfa bulunamadı.')
+  const parser = new DOMParser()
+  const shared: string[] = []
+  const ss = entries.get('xl/sharedStrings.xml')
+  if (ss) {
+    const doc = parser.parseFromString(ss, 'application/xml')
+    for (const si of Array.from(doc.getElementsByTagName('si'))) {
+      shared.push(Array.from(si.getElementsByTagName('t')).map((t) => t.textContent ?? '').join(''))
+    }
+  }
+  const doc = parser.parseFromString(entries.get(sheetName) ?? '', 'application/xml')
+  const rows: string[][] = []
+  for (const row of Array.from(doc.getElementsByTagName('row'))) {
+    const cells: string[] = []
+    let next = 0
+    for (const c of Array.from(row.getElementsByTagName('c'))) {
+      const ref = c.getAttribute('r')
+      const idx = ref ? colIndex(ref) : next
+      next = idx + 1
+      const t = c.getAttribute('t')
+      let v = ''
+      if (t === 's') v = shared[Number(c.getElementsByTagName('v')[0]?.textContent ?? -1)] ?? ''
+      else if (t === 'inlineStr') v = Array.from(c.getElementsByTagName('t')).map((x) => x.textContent ?? '').join('')
+      else v = c.getElementsByTagName('v')[0]?.textContent ?? ''
+      cells[idx] = v.trim()
+    }
+    rows.push(Array.from(cells, (x) => x ?? ''))
+  }
+  return rows
+}
+
+async function readCsv(file: File): Promise<string[][]> {
+  const buf = await file.arrayBuffer()
+  let text = new TextDecoder('utf-8').decode(buf)
+  if (text.includes('\uFFFD')) text = new TextDecoder('windows-1254').decode(buf)
+  text = text.replace(/^\uFEFF/, '')
+  const firstLine = text.split(/\r?\n/)[0] ?? ''
+  const delim = [';', '\t', ','].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0]
+  const rows: string[][] = []
+  let row: string[] = []
+  let cell = ''
+  let quoted = false
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"'
+        i += 1
+      } else if (ch === '"') quoted = false
+      else cell += ch
+    } else if (ch === '"') quoted = true
+    else if (ch === delim) {
+      row.push(cell.trim())
+      cell = ''
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i += 1
+      row.push(cell.trim())
+      rows.push(row)
+      row = []
+      cell = ''
+    } else cell += ch
+  }
+  if (cell || row.length) {
+    row.push(cell.trim())
+    rows.push(row)
+  }
+  return rows
+}
+
+const HEADER_KEYS: Record<keyof ImportRow, string[]> = {
+  email: ['eposta', 'email', 'mail', 'emailadresi', 'epostaadresi', 'mailadresi'],
+  name: ['ad', 'adsoyad', 'adisoyadi', 'isim', 'isimsoyisim', 'yetkili', 'name', 'kisi', 'ilgilikisi'],
+  organization: ['kurum', 'kurumadi', 'firma', 'firmaadi', 'sirket', 'unvan', 'baro', 'oda', 'kooperatif', 'organization', 'company'],
+  city: ['il', 'sehir', 'city', 'ilce'],
+}
+
+function normHeader(v: string): string {
+  return v
+    .toLocaleLowerCase('tr')
+    .replace(/ı/g, 'i')
+    .replace(/ş/g, 's')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/[^a-z0-9]/g, '')
+}
+
+const LOOKS_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Başlık satırından sütunları bulur; başlık yoksa e-posta içeren sütunu kullanır. */
+function rowsToImport(table: string[][]): ImportRow[] {
+  const rows = table.filter((r) => r.some((c) => c))
+  if (!rows.length) return []
+  const head = rows[0].map(normHeader)
+  const find = (key: keyof ImportRow) => head.findIndex((h) => HEADER_KEYS[key].includes(h))
+  let cols = { email: find('email'), name: find('name'), organization: find('organization'), city: find('city') }
+  let body = rows.slice(1)
+  if (cols.email < 0) {
+    const sample = rows.slice(0, 20)
+    const width = Math.max(...sample.map((r) => r.length))
+    let best = -1
+    let bestHits = 0
+    for (let c = 0; c < width; c += 1) {
+      const hits = sample.filter((r) => LOOKS_EMAIL.test((r[c] ?? '').trim())).length
+      if (hits > bestHits) {
+        best = c
+        bestHits = hits
+      }
+    }
+    if (best < 0) return []
+    const hasHeader = !LOOKS_EMAIL.test((rows[0][best] ?? '').trim())
+    body = hasHeader ? rows.slice(1) : rows
+    if (!hasHeader) cols = { email: best, name: -1, organization: -1, city: -1 }
+    else cols = { ...cols, email: best }
+  }
+  const at = (r: string[], i: number) => (i >= 0 ? (r[i] ?? '').trim() : '')
+  return body
+    .map((r) => ({ email: at(r, cols.email).toLowerCase(), name: at(r, cols.name), organization: at(r, cols.organization), city: at(r, cols.city) }))
+    .filter((r) => r.email)
+}
+
+async function readSpreadsheet(file: File): Promise<ImportRow[]> {
+  const name = file.name.toLowerCase()
+  if (name.endsWith('.xls')) throw new Error('Eski .xls biçimi okunamıyor. Excel\'de "Farklı kaydet → .xlsx" yapıp tekrar yükleyin.')
+  const table = name.endsWith('.xlsx') ? await readXlsx(file) : await readCsv(file)
+  return rowsToImport(table)
+}
+
+/* --------------------------------------------------------- kendi listelerim */
+
+type EmailListRow = { id: string; name: string; description: string | null; createdAt: string; total: number; consented: number; revoked: number }
+type ListMember = { id: string; email: string; name: string | null; organization: string | null; city: string | null; createdAt: string; consent: string | null }
+
+function EmailLists() {
+  const queryClient = useQueryClient()
+  const toast = useToastStore((s) => s.show)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [newName, setNewName] = useState('')
+  const lists = useQuery({
+    queryKey: ['admin', 'email', 'lists'],
+    queryFn: async () => (await adminApi.get<{ data?: EmailListRow[] }>('/admin/email/lists')).data?.data ?? [],
+  })
+  const create = useMutation({
+    mutationFn: async (name: string) => (await adminApi.post<{ data?: { id: string } }>('/admin/email/lists', { name })).data?.data,
+    onSuccess: async (d) => {
+      setNewName('')
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'email', 'lists'] })
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'email', 'contacts'] })
+      if (d?.id) setOpenId(d.id)
+    },
+    onError: (err) => toast(getErrorMessage(err), 'error'),
+  })
+  const rows = lists.data ?? []
+  const open = rows.find((l) => l.id === openId) ?? null
+
+  return (
+    <div className="grid items-start gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
+      <Card>
+        <CardBody className="space-y-3 p-3">
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (newName.trim()) create.mutate(newName.trim())
+            }}
+          >
+            <input
+              className={cn(fieldClass, 'h-9 flex-1 py-0')}
+              placeholder="Yeni liste adı, ör. Barolar"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+            />
+            <Button size="sm" type="submit" disabled={!newName.trim() || create.isPending}>
+              <Plus className="h-4 w-4" />
+            </Button>
+          </form>
+          {lists.isLoading ? <LoadingState label="Listeler yükleniyor…" /> : null}
+          {!lists.isLoading && !rows.length ? (
+            <p className="px-1 text-sm text-slate-500">Henüz liste yok. Barolar, serbest muhasebeciler, kooperatif odaları gibi listeler oluşturun.</p>
+          ) : null}
+          <div className="space-y-1">
+            {rows.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                onClick={() => setOpenId(l.id)}
+                className={cn(
+                  'flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-slate-50',
+                  openId === l.id && 'bg-green-50 font-medium text-green-800 hover:bg-green-50',
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <Users className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{l.name}</span>
+                </span>
+                <span className="text-xs text-slate-500">{l.total}</span>
+              </button>
+            ))}
+          </div>
+        </CardBody>
+      </Card>
+      {open ? (
+        <ListDetail key={open.id} list={open} onDeleted={() => setOpenId(null)} />
+      ) : (
+        <EmptyState title="Bir liste seçin" description="Soldan bir liste seçin ya da yeni liste oluşturun. Kişileri Excel'den toplu yükleyebilirsiniz." />
+      )}
+    </div>
+  )
+}
+
+function ListDetail({ list, onDeleted }: { list: EmailListRow; onDeleted: () => void }) {
+  const queryClient = useQueryClient()
+  const toast = useToastStore((s) => s.show)
+  const [q, setQ] = useState('')
+  const [page, setPage] = useAdminPage()
+  const [single, setSingle] = useState<ImportRow>({ email: '', name: '', organization: '', city: '' })
+  const [pending, setPending] = useState<{ fileName: string; rows: ImportRow[] } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const members = useQuery({
+    queryKey: ['admin', 'email', 'list-members', list.id],
+    queryFn: async () =>
+      (await adminApi.get<{ data?: ListMember[] }>(`/admin/email/lists/${encodeURIComponent(list.id)}/members`)).data?.data ?? [],
+  })
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'email', 'list-members', list.id] })
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'email', 'lists'] })
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'email', 'contacts'] })
+  }
+  const addRows = async (rows: ImportRow[]) => {
+    setBusy(true)
+    try {
+      const res = await adminApi.post<{ data?: { added: number; updated: number; invalid: number } }>(
+        `/admin/email/lists/${encodeURIComponent(list.id)}/members`,
+        { rows },
+        { timeout: 300_000 },
+      )
+      const d = res.data?.data
+      toast(
+        `${d?.added ?? 0} kişi eklendi${d?.updated ? `, ${d.updated} kişi güncellendi` : ''}${d?.invalid ? `, ${d.invalid} geçersiz adres atlandı` : ''}`,
+        'success',
+      )
+      await refresh()
+      return true
+    } catch (err) {
+      toast(getErrorMessage(err, 'Kişiler eklenemedi'), 'error')
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+  const onFile = async (file: File) => {
+    try {
+      const rows = await readSpreadsheet(file)
+      if (!rows.length) {
+        toast('Dosyada e-posta adresi bulunamadı. İlk satırda "E-posta" başlıklı bir sütun olmalı.', 'error')
+        return
+      }
+      setPending({ fileName: file.name, rows })
+    } catch (err) {
+      toast(getErrorMessage(err, 'Dosya okunamadı'), 'error')
+    }
+  }
+  const removeMember = async (id: string) => {
+    try {
+      await adminApi.delete(`/admin/email/lists/${encodeURIComponent(list.id)}/members/${encodeURIComponent(id)}`)
+      await refresh()
+    } catch (err) {
+      toast(getErrorMessage(err), 'error')
+    }
+  }
+  const removeList = async () => {
+    try {
+      await adminApi.delete(`/admin/email/lists/${encodeURIComponent(list.id)}`)
+      setConfirmDelete(false)
+      await refresh()
+      onDeleted()
+    } catch (err) {
+      toast(getErrorMessage(err), 'error')
+    }
+  }
+  const rows = useMemo(() => {
+    const needle = q.trim().toLocaleLowerCase('tr')
+    return (members.data ?? []).filter(
+      (m) => !needle || `${m.email} ${m.name ?? ''} ${m.organization ?? ''} ${m.city ?? ''}`.toLocaleLowerCase('tr').includes(needle),
+    )
+  }, [members.data, q])
+  const validPending = pending ? pending.rows.filter((r) => LOOKS_EMAIL.test(r.email)) : []
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardBody className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-lg font-semibold text-slate-900">{list.name}</div>
+              <div className="text-xs text-slate-500">
+                {list.total} kişi · {list.consented} kişinin kampanya izni var{list.revoked ? ` · ${list.revoked} kişi abonelikten çıktı` : ''}
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <label
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700',
+                  busy && 'pointer-events-none opacity-60',
+                )}
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                Excel / CSV yükle
+                <input
+                  type="file"
+                  accept=".xlsx,.csv,.txt,.xls"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = ''
+                    if (f) void onFile(f)
+                  }}
+                />
+              </label>
+              <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)}>
+                <Trash2 className="mr-1 h-4 w-4" />
+                Listeyi sil
+              </Button>
+            </div>
+          </div>
+          <p className="text-xs text-slate-500">
+            Excel'in ilk satırına başlık yazın: <strong>E-posta</strong> (zorunlu), <strong>Ad Soyad</strong>, <strong>Kurum</strong>,{' '}
+            <strong>Şehir</strong>. Aynı adres ikinci kez eklenmez, bilgileri güncellenir. Abonelikten çıkanlara hiçbir zaman gönderilmez.
+          </p>
+
+          {pending ? (
+            <div className="space-y-2 rounded-md border border-green-200 bg-green-50 p-3">
+              <div className="text-sm text-slate-800">
+                <strong>{pending.fileName}</strong>: {validPending.length} geçerli e-posta bulundu
+                {pending.rows.length - validPending.length ? ` (${pending.rows.length - validPending.length} geçersiz satır atlanacak)` : ''}.
+                İlk satırlar:
+              </div>
+              <div className="overflow-x-auto rounded border border-green-100 bg-white">
+                <table className="w-full text-xs">
+                  <thead className="bg-slate-50 text-slate-500">
+                    <tr>
+                      <th className="px-2 py-1 text-left">E-posta</th>
+                      <th className="px-2 py-1 text-left">Ad Soyad</th>
+                      <th className="px-2 py-1 text-left">Kurum</th>
+                      <th className="px-2 py-1 text-left">Şehir</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {validPending.slice(0, 5).map((r) => (
+                      <tr key={r.email} className="border-t border-slate-100">
+                        <td className="px-2 py-1">{r.email}</td>
+                        <td className="px-2 py-1">{r.name || '—'}</td>
+                        <td className="px-2 py-1">{r.organization || '—'}</td>
+                        <td className="px-2 py-1">{r.city || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  disabled={busy || !validPending.length}
+                  onClick={() => void addRows(validPending).then((ok) => ok && setPending(null))}
+                >
+                  {busy ? 'Ekleniyor…' : `${validPending.length} kişiyi listeye ekle`}
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setPending(null)} disabled={busy}>
+                  Vazgeç
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          <form
+            className="grid gap-2 sm:grid-cols-[1.4fr_1fr_1fr_0.8fr_auto]"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!LOOKS_EMAIL.test(single.email.trim())) {
+                toast('Geçerli bir e-posta adresi yazın', 'error')
+                return
+              }
+              void addRows([{ ...single, email: single.email.trim().toLowerCase() }]).then(
+                (ok) => ok && setSingle({ email: '', name: '', organization: '', city: '' }),
+              )
+            }}
+          >
+            <input className={cn(fieldClass, 'h-9 py-0')} placeholder="E-posta" value={single.email} onChange={(e) => setSingle({ ...single, email: e.target.value })} />
+            <input className={cn(fieldClass, 'h-9 py-0')} placeholder="Ad Soyad" value={single.name} onChange={(e) => setSingle({ ...single, name: e.target.value })} />
+            <input className={cn(fieldClass, 'h-9 py-0')} placeholder="Kurum" value={single.organization} onChange={(e) => setSingle({ ...single, organization: e.target.value })} />
+            <input className={cn(fieldClass, 'h-9 py-0')} placeholder="Şehir" value={single.city} onChange={(e) => setSingle({ ...single, city: e.target.value })} />
+            <Button size="sm" type="submit" disabled={busy}>
+              <Plus className="mr-1 h-4 w-4" />
+              Ekle
+            </Button>
+          </form>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardBody className="space-y-3 p-3">
+          <input className={cn(fieldClass, 'h-8 w-64 py-0')} placeholder="Ara" value={q} onChange={(e) => setQ(e.target.value)} />
+          {members.isLoading ? <LoadingState label="Kişiler yükleniyor…" /> : null}
+          <Table>
+            <THead>
+              <TR>
+                <TH>E-posta</TH>
+                <TH>Ad Soyad</TH>
+                <TH>Kurum</TH>
+                <TH>Şehir</TH>
+                <TH>İzin</TH>
+                <TH> </TH>
+              </TR>
+            </THead>
+            <TBody>
+              {pageSlice(rows, page).map((m) => (
+                <TR key={m.id}>
+                  <TD className="text-sm">{m.email}</TD>
+                  <TD className="text-sm">{m.name || '—'}</TD>
+                  <TD className="text-sm">{m.organization || '—'}</TD>
+                  <TD className="text-sm">{m.city || '—'}</TD>
+                  <TD>
+                    {m.consent === 'granted' ? <Badge tone="success">İzinli</Badge> : null}
+                    {m.consent === 'revoked' ? <Badge tone="danger">Çıktı</Badge> : null}
+                    {!m.consent ? <span className="text-xs text-slate-400">—</span> : null}
+                  </TD>
+                  <TD>
+                    <Button size="sm" variant="ghost" onClick={() => void removeMember(m.id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+          {!members.isLoading && !rows.length ? <p className="py-6 text-center text-sm text-slate-500">Bu listede henüz kişi yok.</p> : null}
+          <Pagination page={page} total={rows.length} onPageChange={setPage} />
+        </CardBody>
+      </Card>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title={`"${list.name}" listesi silinsin mi?`}
+        description="Listedeki tüm kişiler silinir. Daha önce gönderilmiş kampanyaların raporları etkilenmez."
+        confirmLabel="Sil"
+        tone="danger"
+        onConfirm={() => void removeList()}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }
