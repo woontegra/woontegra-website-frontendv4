@@ -256,8 +256,8 @@ const BLOCK_LABEL: Record<DesignBlock['type'], string> = {
 
 const SIGNATURE: DesignBlock = {
   type: 'signature',
-  name: 'Serdar Topal',
-  title: 'Woontegra Teknoloji Yazılım ve Dijital Hizmetler Ltd. Şti.',
+  name: 'Woontegra Teknoloji Yazılım ve Dijital Hizmetler Ltd. Şti.',
+  title: '',
   phone: 'WhatsApp: 0532 317 17 55',
 }
 
