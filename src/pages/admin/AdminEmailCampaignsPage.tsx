@@ -36,6 +36,8 @@ type Template = {
   body: string
   ctaLabel: string
   ctaUrl: string
+  /** Bloklarla tasarlanmış şablon; yoksa düz metin şablonudur. */
+  design?: Design
 }
 
 type Contact = {
@@ -177,6 +179,7 @@ function normalizeTemplates(raw: unknown): Template[] {
       body: String(t.body ?? ''),
       ctaLabel: String(t.ctaLabel ?? ''),
       ctaUrl: String(t.ctaUrl ?? ''),
+      ...(t.design && Array.isArray((t.design as Design).blocks) ? { design: t.design as Design } : {}),
     }))
 }
 
@@ -212,6 +215,493 @@ function Field({
 
 const WRITING_HELP =
   'Paragrafları boş satırla ayırın. Kalın yazı için **yazı**, madde için satır başına "- " yazın. {{ad}} alıcının adıyla, {{kurum}} listedeki kurum adıyla değişir.'
+
+/* -------------------------------------------------- bloklarla e-posta tasarımı */
+
+type DesignTheme = 'kurumsal' | 'lacivert' | 'minimal' | 'bant'
+
+type DesignBlock =
+  | { type: 'heading'; text: string; size?: 'lg' | 'md'; align?: 'left' | 'center' }
+  | { type: 'text'; text: string }
+  | { type: 'button'; label: string; url: string; align?: 'left' | 'center' }
+  | { type: 'image'; url: string; alt?: string; link?: string }
+  | { type: 'highlight'; title: string; text: string }
+  | { type: 'features'; items: { title: string; text: string }[] }
+  | { type: 'quote'; text: string; author: string }
+  | { type: 'divider' }
+  | { type: 'spacer'; size?: 'sm' | 'md' | 'lg' }
+  | { type: 'signature'; name: string; title: string; phone: string }
+
+type Design = { theme: DesignTheme; preheader: string; blocks: DesignBlock[] }
+
+const THEME_OPTIONS: { id: DesignTheme; label: string; hint: string; color: string }[] = [
+  { id: 'kurumsal', label: 'Kurumsal', hint: 'Yeşil, Woontegra renkleri', color: '#16a34a' },
+  { id: 'lacivert', label: 'Resmi', hint: 'Lacivert, barolar ve kurumlar için', color: '#1f3b63' },
+  { id: 'minimal', label: 'Sade', hint: 'Beyaz, ortalanmış, kutlama ve davet', color: '#111827' },
+  { id: 'bant', label: 'Renkli başlık', hint: 'Başlık renkli bant içinde, bülten ve duyuru', color: '#0f766e' },
+]
+
+const BLOCK_LABEL: Record<DesignBlock['type'], string> = {
+  heading: 'Başlık',
+  text: 'Yazı',
+  button: 'Düğme',
+  image: 'Görsel',
+  highlight: 'Vurgulu kutu',
+  features: 'Özellik listesi',
+  quote: 'Alıntı',
+  divider: 'Çizgi',
+  spacer: 'Boşluk',
+  signature: 'İmza',
+}
+
+const SIGNATURE: DesignBlock = {
+  type: 'signature',
+  name: 'Serdar Topal',
+  title: 'Woontegra Teknoloji Yazılım ve Dijital Hizmetler Ltd. Şti.',
+  phone: 'WhatsApp: 0532 317 17 55',
+}
+
+function newBlock(type: DesignBlock['type']): DesignBlock {
+  switch (type) {
+    case 'heading':
+      return { type, text: 'Başlık', size: 'lg', align: 'left' }
+    case 'text':
+      return { type, text: 'Yazınızı buraya yazın.' }
+    case 'button':
+      return { type, label: 'İnceleyin', url: 'https://www.woontegra.com/yazilimlar', align: 'center' }
+    case 'image':
+      return { type, url: '', alt: '', link: '' }
+    case 'highlight':
+      return { type, title: 'Önemli', text: 'Vurgulamak istediğiniz bilgi.' }
+    case 'features':
+      return { type, items: [{ title: 'Birinci özellik', text: 'Kısa açıklama' }, { title: 'İkinci özellik', text: 'Kısa açıklama' }] }
+    case 'quote':
+      return { type, text: 'Müşterinizin görüşü', author: 'Ad Soyad, Unvan' }
+    case 'divider':
+      return { type }
+    case 'spacer':
+      return { type, size: 'md' }
+    case 'signature':
+      return { ...SIGNATURE }
+  }
+}
+
+const BLANK_DESIGN: Design = {
+  theme: 'kurumsal',
+  preheader: '',
+  blocks: [
+    { type: 'heading', text: 'Başlık', size: 'lg', align: 'left' },
+    { type: 'text', text: 'Merhaba {{ad}},\n\nYazınızı buraya yazın.' },
+    { type: 'button', label: 'İnceleyin', url: 'https://www.woontegra.com/yazilimlar', align: 'center' },
+    SIGNATURE,
+  ],
+}
+
+/** Profesyonel hazır tasarımlar. [Köşeli parantez] içindeki yerleri kendi bilginizle doldurun. */
+const DESIGN_TEMPLATES: (Template & { description: string; design: Design })[] = [
+  {
+    id: 'tasarim-baro-bh',
+    name: 'Barolara: Bilirkişi Hesap tanıtımı',
+    description: 'Resmi tema. Baro başkanlıklarına program tanıtımı ve iş birliği teklifi.',
+    kind: 'marketing',
+    subject: 'Bilirkişi ve avukatlar için işçilik alacakları hesap programı',
+    body: '',
+    ctaLabel: '',
+    ctaUrl: '',
+    design: {
+      theme: 'lacivert',
+      preheader: 'Fazla mesai, kıdem, ihbar ve izin alacaklarını tek programda hesaplayın.',
+      blocks: [
+        { type: 'heading', text: 'Sayın {{kurum}} Başkanlığı,', size: 'md', align: 'left' },
+        {
+          type: 'text',
+          text: 'İşçilik alacağı dosyalarında bilirkişilerin ve avukatların en çok zaman harcadığı iş, hesap tablolarının hazırlanmasıdır. Woontegra olarak geliştirdiğimiz **Bilirkişi Hesap**, bu hesapları tek programda ve rapora hazır şekilde yapmayı sağlar.',
+        },
+        {
+          type: 'features',
+          items: [
+            { title: 'Fazla mesai alacağı', text: 'Dönemsel ücret ve asgari ücret tablolarıyla hesap.' },
+            { title: 'Kıdem ve ihbar tazminatı', text: 'Giriş-çıkış tarihleri ve ücretle otomatik hesap.' },
+            { title: 'Yıllık izin ücreti', text: 'Tüm alacak kalemleri aynı dosyada.' },
+            { title: 'Web ve masaüstü', text: 'İster tarayıcıdan, ister bilgisayara kurarak kullanın.' },
+          ],
+        },
+        { type: 'highlight', title: 'Baro üyelerine özel', text: '[Baro üyelerine özel indirim veya iş birliği teklifinizi buraya yazın.]' },
+        { type: 'button', label: 'Programı inceleyin', url: 'https://www.woontegra.com/yazilimlar/bilirkisi-hesap', align: 'center' },
+        { type: 'text', text: 'Üyelerinize duyurmak isterseniz tanıtım dokümanımızı aşağıdan indirebilirsiniz. Sorularınız için bu e-postayı yanıtlamanız yeterli.' },
+        SIGNATURE,
+      ],
+    },
+  },
+  {
+    id: 'tasarim-avukat-mk',
+    name: 'Avukatlara: Müvekkil Kasa Defteri',
+    description: 'Kurumsal tema. Avukat ve hukuk bürolarına ürün tanıtımı, ücretsiz deneme çağrısı.',
+    kind: 'marketing',
+    subject: 'Müvekkil paralarını ve taksitleri tek yerden takip edin',
+    body: '',
+    ctaLabel: '',
+    ctaUrl: '',
+    design: {
+      theme: 'kurumsal',
+      preheader: 'Vadesi gelen taksiti WhatsApp ile hatırlatın. 7 gün ücretsiz deneyin.',
+      blocks: [
+        { type: 'heading', text: 'Müvekkil kasanız artık tek ekranda', size: 'lg', align: 'left' },
+        {
+          type: 'text',
+          text: 'Sayın Avukat,\n\nMüvekkillerden alınan masraf avansları, taksitli ödemeler ve büro kasası çoğu zaman defterlerde ve Excel tablolarında dağınık kalır. **Müvekkil Kasa Defteri** bunların hepsini tek yerde toplar.',
+        },
+        {
+          type: 'features',
+          items: [
+            { title: 'Taksit ve tahsilat takibi', text: 'Hangi müvekkilin ne kadar ödediği ve ne kadar kaldığı bir bakışta.' },
+            { title: 'WhatsApp hatırlatma', text: 'Vadesi gelen taksiti müvekkile WhatsApp ile hatırlatın.' },
+            { title: 'Web ve mobil uygulama', text: 'Bürodan da, telefondan da erişin.' },
+          ],
+        },
+        { type: 'highlight', title: '7 gün ücretsiz deneme', text: 'Programı satın almadan önce 7 gün boyunca ücretsiz kullanabilirsiniz.' },
+        { type: 'button', label: 'Ücretsiz deneyin', url: 'https://www.woontegra.com/yazilimlar/muvekkil-kasa-defteri', align: 'center' },
+        SIGNATURE,
+      ],
+    },
+  },
+  {
+    id: 'tasarim-oda-koopplus',
+    name: 'Kooperatif odalarına: KoopPlus',
+    description: 'Renkli başlık teması. Odalar aracılığıyla kooperatiflere program tanıtımı.',
+    kind: 'marketing',
+    subject: 'Kooperatif aidat ve ortak takibi artık tek programda',
+    body: '',
+    ctaLabel: '',
+    ctaUrl: '',
+    design: {
+      theme: 'bant',
+      preheader: 'Ortak, aidat ve kasa takibini kolaylaştıran kooperatif yönetim programı.',
+      blocks: [
+        { type: 'heading', text: 'Kooperatif yönetimini kolaylaştıran program: KoopPlus', size: 'lg', align: 'left' },
+        {
+          type: 'text',
+          text: 'Sayın {{kurum}} yetkilisi,\n\nKooperatiflerin ortak, aidat ve kasa takibini kolaylaştırmak için geliştirdiğimiz **KoopPlus** programını odanıza üye kooperatiflere tanıtmak istiyoruz.',
+        },
+        {
+          type: 'features',
+          items: [
+            { title: 'Ortak ve aidat takibi', text: 'Kim ne kadar ödedi, kimin borcu var, tek listede.' },
+            { title: 'Gecikme faizi hesabı', text: 'Geciken aidatların faizi otomatik hesaplanır.' },
+            { title: 'Kasa ve tahsilat kayıtları', text: 'Gelir ve giderler düzenli ve raporlanabilir.' },
+            { title: 'Web tabanlı', text: 'Kurulum gerekmez, her yerden erişilir.' },
+          ],
+        },
+        { type: 'highlight', title: 'Odanızın üyelerine özel', text: '[Odanız aracılığıyla gelen kooperatiflere özel teklifinizi buraya yazın.]' },
+        { type: 'button', label: "KoopPlus'ı inceleyin", url: 'https://www.woontegra.com/yazilimlar/kooperatif-yonetim-yazilimi', align: 'center' },
+        SIGNATURE,
+      ],
+    },
+  },
+  {
+    id: 'tasarim-muhasebeci-ortaklik',
+    name: 'Serbest muhasebecilere: iş ortaklığı daveti',
+    description: 'Sade tema. Müşterilerine yazılım önerecek iş ortakları arayışı.',
+    kind: 'marketing',
+    subject: 'Müşterilerinize önerebileceğiniz yazılımlar için iş ortaklığı',
+    body: '',
+    ctaLabel: '',
+    ctaUrl: '',
+    design: {
+      theme: 'minimal',
+      preheader: 'Avukat, kooperatif ve işletme müşterilerinize yazılım önerin, kazanç sağlayın.',
+      blocks: [
+        { type: 'heading', text: 'Woontegra iş ortaklığı', size: 'lg', align: 'center' },
+        {
+          type: 'text',
+          text: 'Sayın {{adsoyad}},\n\nMüşterileriniz arasında avukatlar, kooperatifler veya işletmeler varsa, Woontegra yazılımlarını onlara önererek ek gelir elde edebilirsiniz.',
+        },
+        {
+          type: 'features',
+          items: [
+            { title: 'Size özel iş ortağı bağlantısı', text: 'Bağlantınızla gelen her müşteri size yazılır.' },
+            { title: 'Her satıştan pay', text: '[Komisyon oranını ve ödeme şeklini buraya yazın.]' },
+            { title: 'Satış ve destek bizden', text: 'Kurulum ve destek işlerini biz üstleniriz.' },
+          ],
+        },
+        { type: 'button', label: 'Bilgi alın', url: 'https://www.woontegra.com/iletisim', align: 'center' },
+        { type: 'divider' },
+        SIGNATURE,
+      ],
+    },
+  },
+  {
+    id: 'tasarim-anlasma',
+    name: 'Anlaşma / teklif gönderimi',
+    description: 'Kurumsal tema. Görüşme sonrası anlaşma veya teklif dokümanı gönderimi (dokümanı aşağıdan ekleyin).',
+    kind: 'info',
+    subject: 'Görüştüğümüz iş birliğinin anlaşma metni',
+    body: '',
+    ctaLabel: '',
+    ctaUrl: '',
+    design: {
+      theme: 'kurumsal',
+      preheader: 'Anlaşma metnini incelemenize sunarız.',
+      blocks: [
+        { type: 'heading', text: 'Sayın {{kurum}} yetkilisi,', size: 'md', align: 'left' },
+        {
+          type: 'text',
+          text: 'Görüşmemizde konuştuğumuz iş birliğine ait anlaşma metnini aşağıdan indirebilirsiniz.\n\nİnceledikten sonra imzalı bir kopyasını bu e-postaya yanıt olarak göndermeniz yeterlidir.',
+        },
+        { type: 'highlight', title: 'Özet', text: '[Anlaşmanın konusu]\n[Süresi]\n[Ücret veya indirim]' },
+        { type: 'text', text: 'Sorunuz olursa bu e-postayı yanıtlayabilirsiniz.' },
+        SIGNATURE,
+      ],
+    },
+  },
+  {
+    id: 'tasarim-bulten',
+    name: 'Bülten: bu ay neler yeni?',
+    description: 'Renkli başlık teması. Yazılımlardaki yenilikleri müşterilere duyurma.',
+    kind: 'info',
+    subject: 'Woontegra yazılımlarında bu ay neler yeni?',
+    body: '',
+    ctaLabel: '',
+    ctaUrl: '',
+    design: {
+      theme: 'bant',
+      preheader: 'Yazılımlarımıza eklenen yenilikleri sizin için derledik.',
+      blocks: [
+        { type: 'heading', text: 'Bu ay neler yeni?', size: 'lg', align: 'left' },
+        { type: 'text', text: 'Merhaba {{ad}},\n\nYazılımlarımıza eklenen yenilikleri sizin için derledik.' },
+        { type: 'heading', text: 'Bilirkişi Hesap', size: 'md', align: 'left' },
+        { type: 'text', text: '[Yeniliği kısaca yazın.]' },
+        { type: 'divider' },
+        { type: 'heading', text: 'Müvekkil Kasa Defteri', size: 'md', align: 'left' },
+        { type: 'text', text: '[Yeniliği kısaca yazın.]' },
+        { type: 'divider' },
+        { type: 'heading', text: 'KoopPlus', size: 'md', align: 'left' },
+        { type: 'text', text: '[Yeniliği kısaca yazın.]' },
+        { type: 'button', label: 'Tüm yazılımlar', url: 'https://www.woontegra.com/yazilimlar', align: 'center' },
+        { type: 'signature', name: 'Woontegra Ekibi', title: '', phone: '' },
+      ],
+    },
+  },
+  {
+    id: 'tasarim-yeni-yil',
+    name: 'Yeni yıl kutlaması',
+    description: 'Sade tema. Müşterilere ve iş ortaklarına yeni yıl tebriği.',
+    kind: 'info',
+    subject: 'Yeni yılınız kutlu olsun',
+    body: '',
+    ctaLabel: '',
+    ctaUrl: '',
+    design: {
+      theme: 'minimal',
+      preheader: 'Yeni yılda sağlık, huzur ve başarı dileriz.',
+      blocks: [
+        { type: 'spacer', size: 'md' },
+        { type: 'heading', text: 'Yeni yılınız kutlu olsun', size: 'lg', align: 'center' },
+        {
+          type: 'text',
+          text: 'Merhaba {{ad}},\n\nBu yıl bize güvendiğiniz için teşekkür ederiz. Yeni yılın size ve sevdiklerinize sağlık, huzur ve başarı getirmesini dileriz.',
+        },
+        { type: 'spacer', size: 'sm' },
+        { type: 'signature', name: 'Woontegra Ekibi', title: 'Woontegra Teknoloji Yazılım ve Dijital Hizmetler Ltd. Şti.', phone: '' },
+      ],
+    },
+  },
+]
+
+function cloneDesign(d: Design): Design {
+  return JSON.parse(JSON.stringify(d)) as Design
+}
+
+function DesignEditor({ value, onChange }: { value: Design; onChange: (d: Design) => void }) {
+  const toast = useToastStore((s) => s.show)
+  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null)
+  const setBlocks = (blocks: DesignBlock[]) => onChange({ ...value, blocks })
+  const patch = (i: number, p: Partial<DesignBlock>) => setBlocks(value.blocks.map((b, j) => (j === i ? ({ ...b, ...p } as DesignBlock) : b)))
+  const move = (i: number, dir: -1 | 1) => {
+    const j = i + dir
+    if (j < 0 || j >= value.blocks.length) return
+    const next = [...value.blocks]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    setBlocks(next)
+  }
+  const uploadImage = async (i: number, file: File) => {
+    setUploadingIdx(i)
+    try {
+      const row = await catalogMediaService.upload(file, 'email')
+      patch(i, { url: row.publicUrl || row.url } as Partial<DesignBlock>)
+    } catch (err) {
+      toast(getErrorMessage(err, 'Görsel yüklenemedi'), 'error')
+    } finally {
+      setUploadingIdx(null)
+    }
+  }
+  const input = (v: string, set: (s: string) => void, placeholder?: string) => (
+    <input className={cn(fieldClass, 'h-9 py-0')} value={v} placeholder={placeholder} onChange={(e) => set(e.target.value)} />
+  )
+  const area = (v: string, set: (s: string) => void, rows = 4) => (
+    <textarea className={cn(fieldClass, 'leading-relaxed')} rows={rows} value={v} onChange={(e) => set(e.target.value)} />
+  )
+
+  return (
+    <div className="space-y-3">
+      <Field label="Tema">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {THEME_OPTIONS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onChange({ ...value, theme: t.id })}
+              className={cn(
+                'flex items-center gap-2 rounded-md border px-3 py-2 text-left',
+                value.theme === t.id ? 'border-green-600 bg-green-50' : 'border-slate-200 hover:bg-slate-50',
+              )}
+            >
+              <span className="h-6 w-6 shrink-0 rounded" style={{ background: t.color }} />
+              <span>
+                <span className="block text-sm font-medium text-slate-800">{t.label}</span>
+                <span className="block text-xs text-slate-500">{t.hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Field label="Ön izleme yazısı" hint="Gelen kutusunda konunun yanında görünen kısa yazı.">
+        {input(value.preheader, (s) => onChange({ ...value, preheader: s }))}
+      </Field>
+
+      <div className="space-y-2">
+        {value.blocks.map((b, i) => (
+          <div key={i} className="rounded-md border border-slate-200 bg-slate-50/60">
+            <div className="flex items-center gap-1 border-b border-slate-200 px-3 py-1.5">
+              <span className="flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{BLOCK_LABEL[b.type]}</span>
+              <Button type="button" size="sm" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Yukarı taşı">
+                ↑
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => move(i, 1)} disabled={i === value.blocks.length - 1} aria-label="Aşağı taşı">
+                ↓
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setBlocks(value.blocks.filter((_, j) => j !== i))} aria-label="Bloğu sil">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="space-y-2 p-3">
+              {b.type === 'heading' ? (
+                <>
+                  {input(b.text, (s) => patch(i, { text: s }))}
+                  <div className="flex gap-2">
+                    <select className={cn(fieldClass, 'h-8 py-0 text-xs')} value={b.size ?? 'lg'} onChange={(e) => patch(i, { size: e.target.value as 'lg' | 'md' })}>
+                      <option value="lg">Büyük</option>
+                      <option value="md">Orta</option>
+                    </select>
+                    <select className={cn(fieldClass, 'h-8 py-0 text-xs')} value={b.align ?? 'left'} onChange={(e) => patch(i, { align: e.target.value as 'left' | 'center' })}>
+                      <option value="left">Sola yaslı</option>
+                      <option value="center">Ortalı</option>
+                    </select>
+                  </div>
+                </>
+              ) : null}
+              {b.type === 'text' ? area(b.text, (s) => patch(i, { text: s }), 6) : null}
+              {b.type === 'button' ? (
+                <div className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto]">
+                  {input(b.label, (s) => patch(i, { label: s }), 'Düğme yazısı')}
+                  {input(b.url, (s) => patch(i, { url: s }), 'https://…')}
+                  <select className={cn(fieldClass, 'h-9 py-0 text-xs')} value={b.align ?? 'center'} onChange={(e) => patch(i, { align: e.target.value as 'left' | 'center' })}>
+                    <option value="center">Ortalı</option>
+                    <option value="left">Sola yaslı</option>
+                  </select>
+                </div>
+              ) : null}
+              {b.type === 'image' ? (
+                <div className="space-y-2">
+                  {b.url ? <img src={b.url} alt="" className="max-h-32 rounded border border-slate-200" /> : null}
+                  <div className="flex flex-wrap gap-2">
+                    <label className={cn('inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm', uploadingIdx === i && 'pointer-events-none opacity-60')}>
+                      <Upload className="h-4 w-4" />
+                      {uploadingIdx === i ? 'Yükleniyor…' : 'Görsel yükle'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/gif,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0]
+                          e.target.value = ''
+                          if (f) void uploadImage(i, f)
+                        }}
+                      />
+                    </label>
+                    <div className="min-w-[12rem] flex-1">{input(b.link ?? '', (s) => patch(i, { link: s }), 'Tıklanınca gidilecek adres (isteğe bağlı)')}</div>
+                  </div>
+                </div>
+              ) : null}
+              {b.type === 'highlight' ? (
+                <>
+                  {input(b.title, (s) => patch(i, { title: s }), 'Kutu başlığı')}
+                  {area(b.text, (s) => patch(i, { text: s }), 3)}
+                </>
+              ) : null}
+              {b.type === 'features' ? (
+                <div className="space-y-2">
+                  {b.items.map((it, k) => (
+                    <div key={k} className="grid gap-2 sm:grid-cols-[1fr_1.6fr_auto]">
+                      {input(it.title, (s) => patch(i, { items: b.items.map((x, n) => (n === k ? { ...x, title: s } : x)) }), 'Özellik')}
+                      {input(it.text, (s) => patch(i, { items: b.items.map((x, n) => (n === k ? { ...x, text: s } : x)) }), 'Kısa açıklama')}
+                      <Button type="button" size="sm" variant="ghost" onClick={() => patch(i, { items: b.items.filter((_, n) => n !== k) })}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  {b.items.length < 8 ? (
+                    <Button type="button" size="sm" variant="secondary" onClick={() => patch(i, { items: [...b.items, { title: '', text: '' }] })}>
+                      <Plus className="mr-1 h-4 w-4" />
+                      Özellik ekle
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+              {b.type === 'quote' ? (
+                <>
+                  {area(b.text, (s) => patch(i, { text: s }), 3)}
+                  {input(b.author, (s) => patch(i, { author: s }), 'Kimin sözü')}
+                </>
+              ) : null}
+              {b.type === 'spacer' ? (
+                <select className={cn(fieldClass, 'h-8 py-0 text-xs')} value={b.size ?? 'md'} onChange={(e) => patch(i, { size: e.target.value as 'sm' | 'md' | 'lg' })}>
+                  <option value="sm">Küçük</option>
+                  <option value="md">Orta</option>
+                  <option value="lg">Büyük</option>
+                </select>
+              ) : null}
+              {b.type === 'divider' ? <p className="text-xs text-slate-500">İnce yatay çizgi</p> : null}
+              {b.type === 'signature' ? (
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {input(b.name, (s) => patch(i, { name: s }), 'Ad Soyad')}
+                  {input(b.title, (s) => patch(i, { title: s }), 'Unvan / firma')}
+                  {input(b.phone, (s) => patch(i, { phone: s }), 'Telefon')}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-md border border-dashed border-slate-300 p-3">
+        <div className="mb-2 text-xs font-medium text-slate-600">Blok ekle</div>
+        <div className="flex flex-wrap gap-1.5">
+          {(Object.keys(BLOCK_LABEL) as DesignBlock['type'][]).map((t) => (
+            <Button key={t} type="button" size="sm" variant="secondary" onClick={() => setBlocks([...value.blocks, newBlock(t)])}>
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              {BLOCK_LABEL[t]}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <p className="text-xs text-slate-500">
+        Yazılarda **kalın** ve satır başına "- " ile madde kullanabilirsiniz. {'{{ad}}'}, {'{{adsoyad}}'} ve {'{{kurum}}'} her alıcıda kendi
+        bilgisiyle değişir. [Köşeli parantez] içindeki yerleri göndermeden önce doldurun.
+      </p>
+    </div>
+  )
+}
 
 /* ------------------------------------------------------------- sayfa */
 
@@ -410,6 +900,10 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
   const [ctaUrl, setCtaUrl] = useState(initial?.ctaUrl ?? '')
   const [couponCode, setCouponCode] = useState('')
   const [documents, setDocuments] = useState<CampaignDoc[]>([])
+  const [mode, setMode] = useState<'text' | 'design'>(initial?.design ? 'design' : 'text')
+  const [design, setDesign] = useState<Design>(cloneDesign(initial?.design ?? BLANK_DESIGN))
+  const [templateName, setTemplateName] = useState('')
+  const [savingTemplate, setSavingTemplate] = useState(false)
   const [audience, setAudience] = useState('demo_not_bought')
   const [onlyConsented, setOnlyConsented] = useState(true)
   const [testTo, setTestTo] = useState('info@woontegra.com')
@@ -423,18 +917,66 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
     setBody(t.body)
     setCtaLabel(t.ctaLabel)
     setCtaUrl(t.ctaUrl)
+    if (t.design) {
+      setDesign(cloneDesign(t.design))
+      setMode('design')
+    } else {
+      setMode('text')
+    }
   }
 
   const payload = {
     kind,
     subject,
-    body,
+    body: mode === 'design' ? '' : body,
     couponCode,
-    ctaLabel,
-    ctaUrl,
+    ctaLabel: mode === 'design' ? '' : ctaLabel,
+    ctaUrl: mode === 'design' ? '' : ctaUrl,
     audience,
     onlyConsented,
     documents: documents.filter((d) => d.url.trim()),
+    design: mode === 'design' ? design : null,
+  }
+  const hasContent = mode === 'design' ? design.blocks.length > 0 : !!body.trim()
+
+  // Tasarım modunda önizleme yazdıkça kendiliğinden yenilenir.
+  const payloadKey = JSON.stringify(payload)
+  useEffect(() => {
+    if (mode !== 'design' || !subject.trim()) return
+    const timer = setTimeout(() => {
+      adminApi
+        .post<{ data?: { html: string } }>('/admin/email/preview', JSON.parse(payloadKey))
+        .then((res) => setPreviewHtml(res.data?.data?.html ?? null))
+        .catch(() => undefined)
+    }, 700)
+    return () => clearTimeout(timer)
+  }, [mode, payloadKey, subject])
+
+  const saveAsTemplate = async () => {
+    const name = templateName.trim()
+    if (!name) return
+    setSavingTemplate(true)
+    try {
+      const current = normalizeTemplates(await pageContentService.getRawByKey(TEMPLATES_KEY))
+      const t: Template = {
+        id: `sablon-${Date.now()}`,
+        name,
+        kind,
+        subject,
+        body: mode === 'text' ? body : '',
+        ctaLabel: mode === 'text' ? ctaLabel : '',
+        ctaUrl: mode === 'text' ? ctaUrl : '',
+        ...(mode === 'design' ? { design: cloneDesign(design) } : {}),
+      }
+      await pageContentService.updateByKey(TEMPLATES_KEY, { templates: [...current, t] })
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'email', 'templates'] })
+      setTemplateName('')
+      toast(`"${name}" şablonu kaydedildi`, 'success')
+    } catch (err) {
+      toast(getErrorMessage(err, 'Şablon kaydedilemedi'), 'error')
+    } finally {
+      setSavingTemplate(false)
+    }
   }
   const aud = contacts.data?.audiences.find((a) => a.id === audience)
   const count = aud ? (onlyConsented ? aud.consented : aud.total) : 0
@@ -474,7 +1016,7 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
     }
   }
 
-  const canSend = subject.trim() && body.trim() && count > 0
+  const canSend = subject.trim() && hasContent && count > 0
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -485,16 +1027,26 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
               className={cn(fieldClass, 'h-9 py-0')}
               defaultValue=""
               onChange={(e) => {
-                const t = (templates.data ?? []).find((x) => x.id === e.target.value)
+                const t = [...DESIGN_TEMPLATES, ...(templates.data ?? [])].find((x) => x.id === e.target.value)
                 if (t) applyTemplate(t)
               }}
             >
               <option value="">Şablon seçin…</option>
-              {(templates.data ?? []).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
+              <optgroup label="Profesyonel tasarımlar">
+                {DESIGN_TEMPLATES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Kayıtlı şablonlarım">
+                {(templates.data ?? []).map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                    {t.design ? ' (tasarım)' : ''}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </Field>
           <Field label="E-posta türü">
@@ -509,6 +1061,19 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
           <Field label="Konu">
             <input className={cn(fieldClass, 'h-9 py-0')} value={subject} onChange={(e) => setSubject(e.target.value)} />
           </Field>
+          <Field label="Görünüm">
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant={mode === 'text' ? 'primary' : 'secondary'} onClick={() => setMode('text')}>
+                Düz metin
+              </Button>
+              <Button type="button" size="sm" variant={mode === 'design' ? 'primary' : 'secondary'} onClick={() => setMode('design')}>
+                Tasarım (bloklarla)
+              </Button>
+            </div>
+          </Field>
+          {mode === 'design' ? <DesignEditor value={design} onChange={setDesign} /> : null}
+          {mode === 'text' ? (
+          <>
           <Field label="Metin" hint={WRITING_HELP}>
             <textarea className={cn(fieldClass, 'leading-relaxed')} rows={12} value={body} onChange={(e) => setBody(e.target.value)} />
           </Field>
@@ -520,6 +1085,8 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
               <input className={cn(fieldClass, 'h-9 py-0')} value={ctaUrl} onChange={(e) => setCtaUrl(e.target.value)} />
             </Field>
           </div>
+          </>
+          ) : null}
           {kind === 'marketing' ? (
             <Field label="İndirim kuponu (isteğe bağlı)" hint="Kupon Kodları sayfasındaki aktif kuponlar. Seçerseniz e-postada kod kutusu çıkar.">
               <select className={cn(fieldClass, 'h-9 py-0')} value={couponCode} onChange={(e) => setCouponCode(e.target.value)}>
@@ -575,10 +1142,10 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
                   <input className={cn(fieldClass, 'h-9 py-0')} value={testTo} onChange={(e) => setTestTo(e.target.value)} />
                 </Field>
               </div>
-              <Button variant="secondary" size="sm" onClick={() => void sendTest()} disabled={busy || !subject || !body}>
+              <Button variant="secondary" size="sm" onClick={() => void sendTest()} disabled={busy || !subject || !hasContent}>
                 Test gönder
               </Button>
-              <Button variant="secondary" size="sm" onClick={() => void preview()} disabled={!subject || !body}>
+              <Button variant="secondary" size="sm" onClick={() => void preview()} disabled={!subject || !hasContent}>
                 <Eye className="mr-1.5 h-4 w-4" />
                 Önizle
               </Button>
@@ -587,6 +1154,18 @@ function Composer({ initial, onSent }: { initial: Template | null; onSent: () =>
               <Send className="mr-1.5 h-4 w-4" />
               {count} kişiye gönder
             </Button>
+            <div className="flex gap-2 border-t border-slate-100 pt-3">
+              <input
+                className={cn(fieldClass, 'h-9 flex-1 py-0')}
+                placeholder="Bu e-postayı şablon olarak kaydet: şablon adı"
+                value={templateName}
+                onChange={(e) => setTemplateName(e.target.value)}
+              />
+              <Button variant="secondary" size="sm" onClick={() => void saveAsTemplate()} disabled={!templateName.trim() || savingTemplate || !hasContent}>
+                <Save className="mr-1.5 h-4 w-4" />
+                {savingTemplate ? 'Kaydediliyor…' : 'Şablon kaydet'}
+              </Button>
+            </div>
           </CardBody>
         </Card>
 
@@ -1427,6 +2006,27 @@ function TemplatesEditor({ onUse }: { onUse: (t: Template) => void }) {
   if (query.isLoading) return <LoadingState label="Şablonlar yükleniyor…" />
   return (
     <div className="space-y-3">
+      <div>
+        <div className="mb-2 text-sm font-semibold text-slate-900">Profesyonel tasarımlar</div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {DESIGN_TEMPLATES.map((t) => {
+            const theme = THEME_OPTIONS.find((x) => x.id === t.design.theme)
+            return (
+              <Card key={t.id}>
+                <CardBody className="flex h-full flex-col gap-2 p-3">
+                  <div className="h-1.5 rounded" style={{ background: theme?.color }} />
+                  <div className="text-sm font-semibold text-slate-900">{t.name}</div>
+                  <div className="flex-1 text-xs leading-relaxed text-slate-500">{t.description}</div>
+                  <Button size="sm" onClick={() => onUse(t)}>
+                    Bu tasarımla başla
+                  </Button>
+                </CardBody>
+              </Card>
+            )
+          })}
+        </div>
+      </div>
+      <div className="pt-2 text-sm font-semibold text-slate-900">Kayıtlı şablonlarım</div>
       {list.map((t) => (
         <Card key={t.id}>
           <CardBody className="space-y-3 p-3">
@@ -1434,6 +2034,7 @@ function TemplatesEditor({ onUse }: { onUse: (t: Template) => void }) {
               <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpenId(openId === t.id ? null : t.id)}>
                 <span className="text-sm font-semibold text-slate-900">{t.name}</span>
                 <span className="ml-2 text-xs text-slate-500">{KIND_LABEL[t.kind]}</span>
+                {t.design ? <Badge tone="brand" className="ml-2">Tasarım</Badge> : null}
               </button>
               <Button size="sm" onClick={() => onUse(t)}>
                 Bu şablonla kampanya yaz
@@ -1470,6 +2071,14 @@ function TemplatesEditor({ onUse }: { onUse: (t: Template) => void }) {
                 <Field label="Konu">
                   <input className={cn(fieldClass, 'h-9 py-0')} value={t.subject} onChange={(e) => update(t.id, { subject: e.target.value })} />
                 </Field>
+                {t.design ? (
+                  <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                    Bu bir tasarım şablonu. Tasarımı değiştirmek için "Bu şablonla kampanya yaz" deyin, düzenleyin ve altta yeni adla
+                    "Şablon kaydet" yapın.
+                  </p>
+                ) : null}
+                {!t.design ? (
+                <>
                 <Field label="Metin" hint={WRITING_HELP}>
                   <textarea className={cn(fieldClass, 'leading-relaxed')} rows={10} value={t.body} onChange={(e) => update(t.id, { body: e.target.value })} />
                 </Field>
@@ -1481,6 +2090,8 @@ function TemplatesEditor({ onUse }: { onUse: (t: Template) => void }) {
                     <input className={cn(fieldClass, 'h-9 py-0')} value={t.ctaUrl} onChange={(e) => update(t.id, { ctaUrl: e.target.value })} />
                   </Field>
                 </div>
+                </>
+                ) : null}
               </div>
             ) : null}
           </CardBody>
