@@ -1584,10 +1584,10 @@ async function readCsv(file: File): Promise<string[][]> {
 }
 
 const HEADER_KEYS: Record<keyof ImportRow, string[]> = {
-  email: ['eposta', 'email', 'mail', 'emailadresi', 'epostaadresi', 'mailadresi'],
-  name: ['ad', 'adsoyad', 'adisoyadi', 'isim', 'isimsoyisim', 'yetkili', 'name', 'kisi', 'ilgilikisi'],
-  organization: ['kurum', 'kurumadi', 'firma', 'firmaadi', 'sirket', 'unvan', 'baro', 'oda', 'kooperatif', 'organization', 'company'],
-  city: ['il', 'sehir', 'city', 'ilce'],
+  email: ['eposta', 'email', 'mail', 'emailadresi', 'epostaadresi', 'mailadresi', 'eposta1', 'mail1'],
+  name: ['adsoyad', 'adisoyadi', 'isim', 'isimsoyisim', 'yetkili', 'yetkiliadi', 'yetkiliadisoyadi', 'name', 'kisi', 'ilgilikisi', 'baskan', 'baskani', 'odabaskani', 'barobaskani', 'ad'],
+  organization: ['kurum', 'kurumadi', 'kurumunadi', 'firma', 'firmaadi', 'sirket', 'sirketadi', 'unvan', 'unvani', 'baro', 'baroadi', 'oda', 'odaadi', 'kooperatif', 'organization', 'company'],
+  city: ['il', 'sehir', 'city'],
 }
 
 function normHeader(v: string): string {
@@ -1604,43 +1604,78 @@ function normHeader(v: string): string {
 
 const LOOKS_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/** Başlık satırından sütunları bulur; başlık yoksa e-posta içeren sütunu kullanır. */
-function rowsToImport(table: string[][]): ImportRow[] {
+type ImportColumns = Record<keyof ImportRow, number>
+type ImportTable = { fileName: string; table: string[][]; hasHeader: boolean; headers: string[]; cols: ImportColumns }
+
+/** Başlık satırından sütunları tahmin eder; panelde kullanıcı değiştirebilir. */
+function detectColumns(table: string[][]): { hasHeader: boolean; headers: string[]; cols: ImportColumns } {
   const rows = table.filter((r) => r.some((c) => c))
-  if (!rows.length) return []
-  const head = rows[0].map(normHeader)
-  const find = (key: keyof ImportRow) => head.findIndex((h) => HEADER_KEYS[key].includes(h))
-  let cols = { email: find('email'), name: find('name'), organization: find('organization'), city: find('city') }
-  let body = rows.slice(1)
+  const width = Math.max(0, ...rows.slice(0, 50).map((r) => r.length))
+  const first = rows[0] ?? []
+  const head = first.map(normHeader)
+  const used = new Set<number>()
+  // Listede önce gelen anahtar daha güçlü eşleşmedir (ör. "il" sütunu "ilçe"den önce seçilir).
+  const find = (key: keyof ImportRow) => {
+    for (const k of HEADER_KEYS[key]) {
+      const i = head.findIndex((h, idx) => h === k && !used.has(idx))
+      if (i >= 0) {
+        used.add(i)
+        return i
+      }
+    }
+    return -1
+  }
+  const cols: ImportColumns = { email: find('email'), organization: find('organization'), name: find('name'), city: find('city') }
+  // Sütun adı tanınmazsa e-posta içeren sütun aranır.
   if (cols.email < 0) {
-    const sample = rows.slice(0, 20)
-    const width = Math.max(...sample.map((r) => r.length))
-    let best = -1
     let bestHits = 0
     for (let c = 0; c < width; c += 1) {
-      const hits = sample.filter((r) => LOOKS_EMAIL.test((r[c] ?? '').trim())).length
+      const hits = rows.slice(0, 30).filter((r) => /@/.test(r[c] ?? '')).length
       if (hits > bestHits) {
-        best = c
+        cols.email = c
         bestHits = hits
       }
     }
-    if (best < 0) return []
-    const hasHeader = !LOOKS_EMAIL.test((rows[0][best] ?? '').trim())
-    body = hasHeader ? rows.slice(1) : rows
-    if (!hasHeader) cols = { email: best, name: -1, organization: -1, city: -1 }
-    else cols = { ...cols, email: best }
   }
-  const at = (r: string[], i: number) => (i >= 0 ? (r[i] ?? '').trim() : '')
-  return body
-    .map((r) => ({ email: at(r, cols.email).toLowerCase(), name: at(r, cols.name), organization: at(r, cols.organization), city: at(r, cols.city) }))
-    .filter((r) => r.email)
+  // "Adı" sütunu kişi adı yoksa kurum adı sayılır (oda, baro listeleri gibi).
+  if (cols.organization < 0) {
+    const i = head.findIndex((h, idx) => (h === 'adi' || h === 'unvan') && !used.has(idx) && idx !== cols.email)
+    if (i >= 0) cols.organization = i
+  }
+  const hasHeader = cols.email >= 0 && !LOOKS_EMAIL.test((first[cols.email] ?? '').trim())
+  const headers = Array.from({ length: width }, (_, i) => (hasHeader ? first[i] : '') || `${i + 1}. sütun`)
+  return { hasHeader, headers, cols }
 }
 
-async function readSpreadsheet(file: File): Promise<ImportRow[]> {
+/** Seçilen sütunlarla kişileri çıkarır. Bir hücrede birden fazla adres varsa (; , veya boşlukla ayrılmış) her biri ayrı kişi olur. */
+function buildImportRows(t: ImportTable): ImportRow[] {
+  const at = (r: string[], i: number) => (i >= 0 ? (r[i] ?? '').trim() : '')
+  const body = t.table.filter((r) => r.some((c) => c)).slice(t.hasHeader ? 1 : 0)
+  const out: ImportRow[] = []
+  for (const r of body) {
+    const emails = at(r, t.cols.email)
+      .split(/[;,\s]+/)
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean)
+    for (const email of emails) {
+      out.push({ email, name: at(r, t.cols.name), organization: at(r, t.cols.organization), city: at(r, t.cols.city) })
+    }
+  }
+  return out
+}
+
+async function readSpreadsheet(file: File): Promise<ImportTable> {
   const name = file.name.toLowerCase()
   if (name.endsWith('.xls')) throw new Error('Eski .xls biçimi okunamıyor. Excel\'de "Farklı kaydet → .xlsx" yapıp tekrar yükleyin.')
   const table = name.endsWith('.xlsx') ? await readXlsx(file) : await readCsv(file)
-  return rowsToImport(table)
+  return { fileName: file.name, table, ...detectColumns(table) }
+}
+
+const IMPORT_FIELD_LABEL: Record<keyof ImportRow, string> = {
+  email: 'E-posta',
+  name: 'Ad Soyad',
+  organization: 'Kurum',
+  city: 'Şehir',
 }
 
 /* --------------------------------------------------------- kendi listelerim */
@@ -1731,7 +1766,7 @@ function ListDetail({ list, onDeleted }: { list: EmailListRow; onDeleted: () => 
   const [q, setQ] = useState('')
   const [page, setPage] = useAdminPage()
   const [single, setSingle] = useState<ImportRow>({ email: '', name: '', organization: '', city: '' })
-  const [pending, setPending] = useState<{ fileName: string; rows: ImportRow[] } | null>(null)
+  const [pending, setPending] = useState<ImportTable | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const members = useQuery({
@@ -1768,12 +1803,12 @@ function ListDetail({ list, onDeleted }: { list: EmailListRow; onDeleted: () => 
   }
   const onFile = async (file: File) => {
     try {
-      const rows = await readSpreadsheet(file)
-      if (!rows.length) {
+      const t = await readSpreadsheet(file)
+      if (t.cols.email < 0) {
         toast('Dosyada e-posta adresi bulunamadı. İlk satırda "E-posta" başlıklı bir sütun olmalı.', 'error')
         return
       }
-      setPending({ fileName: file.name, rows })
+      setPending(t)
     } catch (err) {
       toast(getErrorMessage(err, 'Dosya okunamadı'), 'error')
     }
@@ -1802,7 +1837,8 @@ function ListDetail({ list, onDeleted }: { list: EmailListRow; onDeleted: () => 
       (m) => !needle || `${m.email} ${m.name ?? ''} ${m.organization ?? ''} ${m.city ?? ''}`.toLocaleLowerCase('tr').includes(needle),
     )
   }, [members.data, q])
-  const validPending = pending ? pending.rows.filter((r) => LOOKS_EMAIL.test(r.email)) : []
+  const pendingRows = useMemo(() => (pending ? buildImportRows(pending) : []), [pending])
+  const validPending = pendingRows.filter((r) => LOOKS_EMAIL.test(r.email))
 
   return (
     <div className="space-y-4">
@@ -1850,8 +1886,27 @@ function ListDetail({ list, onDeleted }: { list: EmailListRow; onDeleted: () => 
             <div className="space-y-2 rounded-md border border-green-200 bg-green-50 p-3">
               <div className="text-sm text-slate-800">
                 <strong>{pending.fileName}</strong>: {validPending.length} geçerli e-posta bulundu
-                {pending.rows.length - validPending.length ? ` (${pending.rows.length - validPending.length} geçersiz satır atlanacak)` : ''}.
-                İlk satırlar:
+                {pendingRows.length - validPending.length ? ` (${pendingRows.length - validPending.length} geçersiz adres atlanacak)` : ''}.
+                Sütunlar doğru eşleşmediyse aşağıdan değiştirin:
+              </div>
+              <div className="grid gap-2 sm:grid-cols-4">
+                {(Object.keys(IMPORT_FIELD_LABEL) as (keyof ImportRow)[]).map((f) => (
+                  <label key={f} className="block text-xs text-slate-600">
+                    {IMPORT_FIELD_LABEL[f]}
+                    <select
+                      className={cn(fieldClass, 'mt-1 h-8 py-0 text-xs')}
+                      value={pending.cols[f]}
+                      onChange={(e) => setPending({ ...pending, cols: { ...pending.cols, [f]: Number(e.target.value) } })}
+                    >
+                      <option value={-1}>{f === 'email' ? 'Seçin' : 'Kullanma'}</option>
+                      {pending.headers.map((h, i) => (
+                        <option key={i} value={i}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
               </div>
               <div className="overflow-x-auto rounded border border-green-100 bg-white">
                 <table className="w-full text-xs">
@@ -1864,8 +1919,8 @@ function ListDetail({ list, onDeleted }: { list: EmailListRow; onDeleted: () => 
                     </tr>
                   </thead>
                   <tbody>
-                    {validPending.slice(0, 5).map((r) => (
-                      <tr key={r.email} className="border-t border-slate-100">
+                    {validPending.slice(0, 5).map((r, i) => (
+                      <tr key={`${r.email}-${i}`} className="border-t border-slate-100">
                         <td className="px-2 py-1">{r.email}</td>
                         <td className="px-2 py-1">{r.name || '—'}</td>
                         <td className="px-2 py-1">{r.organization || '—'}</td>
