@@ -313,7 +313,14 @@ export function AdminCouponFormPage() {
             <div className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-3">
               {productsQuery.isLoading ? <p className="text-sm text-slate-500">Ürünler yükleniyor…</p> : null}
               {productsQuery.isError ? <p className="text-sm text-red-700">{getErrorMessage(productsQuery.error)}</p> : null}
-              {(productsQuery.data ?? []).map((product) => (
+              {(productsQuery.data ?? [])
+                // Yalnız satışta olan programlar; pasif, test ve ücretsiz ürünler listelenmez (daha önce seçilmişse görünür kalır).
+                .filter(
+                  (product) =>
+                    form.productIds.includes(product.id) ||
+                    (product.isActive !== false && product.purchaseEnabled !== false && Number(product.price) > 0),
+                )
+                .map((product) => (
                 <label key={product.id} className="flex items-start gap-2 rounded-md px-1 py-1.5 text-sm hover:bg-slate-50">
                   <input
                     type="checkbox"
