@@ -1,10 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { Building2, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { QUICK_CONTACT_WHATSAPP_DISPLAY, buildQuickContactWhatsAppHref } from '@/lib/quickContact'
 import { ErrorState } from '@/components/public/ErrorState'
+import { useLegalCompanyInfo } from '@/hooks/useLegalCompanyInfo'
 import { usePublicSiteSettings } from '@/hooks/usePublicSiteSettings'
 import { contactMessagesService } from '@/services/contactMessagesService'
 import { trackContact, trackLead } from '@/integrations/trackingEvents'
@@ -26,6 +27,7 @@ export function ContactPageBody({ content: data, contentError }: Props) {
   const [sent, setSent] = useState(false)
 
   const { data: settings } = usePublicSiteSettings()
+  const company = useLegalCompanyInfo()
   const content = { ...defaultContactContent, ...data }
   const contactEmail = settings?.contactEmail?.trim() || content.email?.trim()
   const contactPhone = settings?.contactPhone?.trim() || content.phone?.trim()
@@ -101,6 +103,17 @@ export function ContactPageBody({ content: data, contentError }: Props) {
               </div>
             ) : null,
           )}
+          <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+              <Building2 className="h-5 w-5" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-500">Şirket bilgileri</p>
+              <p className="text-[15px] font-semibold text-slate-900">{company.companyName}</p>
+              <p className="mt-1 text-sm text-slate-600">MERSİS No: {company.mersisNumber}</p>
+              <p className="break-words text-sm text-slate-600">KEP: {company.kepAddress}</p>
+            </div>
+          </div>
           {contentError ? (
             <ErrorState message={getErrorMessage(contentError, 'İletişim bilgileri yüklenemedi')} />
           ) : null}

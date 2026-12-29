@@ -4,6 +4,7 @@ import { Facebook, Instagram, Linkedin, Youtube } from 'lucide-react'
 import { openCookiePreferences } from '@/lib/cookieConsent'
 import { DEFAULT_PUBLIC_SITE_SETTINGS, usePublicSiteSettings } from '@/hooks/usePublicSiteSettings'
 import { useFooterGroups } from '@/hooks/useFooterGroups'
+import { useLegalCompanyInfo } from '@/hooks/useLegalCompanyInfo'
 import { resolvePublicHref } from '@/lib/publicNavUrl'
 import { SOCIAL_PROFILES, type SocialProfileId } from '@/lib/siteSeo'
 
@@ -37,6 +38,7 @@ const SOCIAL_ICONS: Record<SocialProfileId, SocialIcon> = {
 export function PublicFooter() {
   const { groups } = useFooterGroups()
   const { data: settings } = usePublicSiteSettings()
+  const company = useLegalCompanyInfo()
 
   const siteName = settings?.siteName?.trim() || DEFAULT_PUBLIC_SITE_SETTINGS.siteName
   const contactEmail = settings?.contactEmail?.trim()
@@ -124,6 +126,7 @@ export function PublicFooter() {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">İletişim</p>
             <ul className="mt-4 space-y-1.5 text-sm">
+              <li className="pb-1 leading-relaxed text-slate-300">{company.companyName}</li>
               {contactPhone ? (
                 <li>
                   <a href={`tel:${contactPhone.replace(/\s/g, '')}`} className="inline-block py-1 transition-colors hover:text-white">
@@ -139,6 +142,8 @@ export function PublicFooter() {
                 </li>
               ) : null}
               {contactAddress ? <li className="pt-1 leading-relaxed text-slate-400">{contactAddress}</li> : null}
+              <li className="pt-1 leading-relaxed text-slate-400">MERSİS No: {company.mersisNumber}</li>
+              <li className="break-words leading-relaxed text-slate-400">KEP: {company.kepAddress}</li>
             </ul>
           </div>
         </div>

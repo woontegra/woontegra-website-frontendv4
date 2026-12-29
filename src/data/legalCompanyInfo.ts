@@ -13,6 +13,7 @@ export type LegalCompanyInfo = {
   taxOffice: string
   taxNumber: string
   mersisNumber: string
+  kepAddress: string
   dataControllerRepresentative: string
   instagram: string
   facebook: string
@@ -38,6 +39,7 @@ export const defaultLegalCompanyInfo: LegalCompanyInfo = {
   taxOffice: 'Datça Vergi Dairesi',
   taxNumber: '8141122110',
   mersisNumber: '0814112211000001',
+  kepAddress: 'woontegrateknoloji@hs01.kep.tr',
   dataControllerRepresentative: '',
   instagram: 'https://www.instagram.com/woontegra_teknoloji/',
   facebook: 'https://www.facebook.com/woontegra',
@@ -78,6 +80,7 @@ export function mergeLegalCompanyInfo(partial?: Partial<LegalCompanyInfo> | null
     taxOffice: pickString(partial.taxOffice, defaultLegalCompanyInfo.taxOffice),
     taxNumber: pickString(partial.taxNumber, defaultLegalCompanyInfo.taxNumber),
     mersisNumber: pickString(partial.mersisNumber, defaultLegalCompanyInfo.mersisNumber),
+    kepAddress: pickString(partial.kepAddress, defaultLegalCompanyInfo.kepAddress),
     dataControllerRepresentative: pickString(partial.dataControllerRepresentative),
     instagram: pickString(partial.instagram, defaultLegalCompanyInfo.instagram),
     facebook: pickString(partial.facebook, defaultLegalCompanyInfo.facebook),
