@@ -13,16 +13,8 @@ import {
 
 export { getErrorMessage }
 
-const RAILWAY_MEDIA_API = 'https://websitebackend-production-ab6e.up.railway.app/api'
-
-/** Canlı admin Vercel /api rewrite’ı büyük gövdeyi keser. Video aynı upload ucuna doğrudan gider. */
+/** Video yükleme ucu: site artık kendi sunucusunda (Coolify); eski Railway adresi kapandı. */
 export function catalogVideoUploadUrl(): string {
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname
-    if (host === 'woontegra.com' || host === 'www.woontegra.com') {
-      return `${RAILWAY_MEDIA_API}/admin/media/upload`
-    }
-  }
   return `${getApiBaseUrl()}/admin/media/upload`
 }
 
